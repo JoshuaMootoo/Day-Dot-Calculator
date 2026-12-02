@@ -1,0 +1,6 @@
+<resources>
+    <color name="ink">#FF050505</color>
+    <color name="line">#FFE6E6E6</color>
+    <color name="muted">#FF9E9E9E</color>
+    <color name="divider_soft">#99E6E6E6</color>
+</resources>

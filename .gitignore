@@ -1,0 +1,18 @@
+# Build output and IDE files
+.gradle/
+build/
+/app/build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+
+# Signing key and its passwords: NEVER commit these
+/signing/
+*.jks
+*.keystore
+keystore.properties
+
+# Built APKs copied for install
+/release-apk/
