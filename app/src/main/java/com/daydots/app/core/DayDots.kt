@@ -1,7 +1,10 @@
 package com.daydots.app.core
 
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -15,10 +18,36 @@ object DayDots {
 
     private val dayMonth: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", Locale.ROOT)
 
-    /** Today counts as day 1, so "1 day" is used by today. */
-    fun useByDate(today: LocalDate, days: Int): LocalDate {
+    /**
+     * The use-by date is the calendar date reached by adding exactly
+     * days x 24 hours to the current moment, in the phone's time zone.
+     * Example: 1 day at 3:00 pm on 02/12 gives 03/12.
+     * Around a clock change (e.g. British Summer Time) this counts real hours,
+     * so close to midnight a row can land a day earlier or later than simple
+     * date counting would.
+     */
+    fun useByDate(now: ZonedDateTime, days: Int): LocalDate {
         require(days in MIN_DAYS..MAX_DAYS) { "days must be $MIN_DAYS..$MAX_DAYS" }
-        return today.plusDays((days - 1).toLong())
+        return useByMoment(now, days).toLocalDate()
+    }
+
+    private fun useByMoment(now: ZonedDateTime, days: Int): ZonedDateTime =
+        now.toInstant().plus(Duration.ofHours(24L * days)).atZone(now.zone)
+
+    /**
+     * The next moment (after [now]) when any of these rows would show a
+     * different date. On normal days that is the coming midnight; near a clock
+     * change it can be an hour either side. The widget sets its alarm for this.
+     */
+    fun nextDateChange(now: ZonedDateTime, days: List<Int>): Instant {
+        val zone = now.zone
+        val midnight = now.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
+        return days.filter { it in MIN_DAYS..MAX_DAYS }.fold(midnight) { soonest, d ->
+            val shift = Duration.ofHours(24L * d)
+            val target = useByMoment(now, d)
+            val rowChange = target.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().minus(shift)
+            if (rowChange.isBefore(soonest)) rowChange else soonest
+        }
     }
 
     /** dd/MM, e.g. 05/03. */

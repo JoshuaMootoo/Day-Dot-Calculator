@@ -199,7 +199,7 @@ fun DayDotsScreen(
                                         right = {
                                             if (editing) Spacer(Modifier.width(48.dp))
                                             Text(
-                                                DayDots.formatDayMonth(DayDots.useByDate(today, d)),
+                                                DayDots.formatDayMonth(DayDots.useByDate(now, d)),
                                                 fontSize = 22.sp, fontWeight = FontWeight.Bold,
                                                 color = p.dateText, textAlign = TextAlign.Center,
                                                 modifier = Modifier.weight(1f).testTag("date_$d"),

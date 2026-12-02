@@ -9,7 +9,7 @@ import com.daydots.app.core.DayDots
 import com.daydots.app.data.AppTheme
 import com.daydots.app.data.DayListStore
 import com.daydots.app.ui.phoneNow
-import java.time.LocalDate
+import java.time.ZonedDateTime
 
 /** Supplies the rows for the widget's scrollable list. */
 class DayDotsWidgetService : RemoteViewsService() {
@@ -25,7 +25,7 @@ class DayRowsFactory(
     theme: AppTheme = AppTheme.CREAM,
 ) : RemoteViewsService.RemoteViewsFactory {
     private var days: List<Int> = emptyList()
-    private var today: LocalDate = LocalDate.now()
+    private var now: ZonedDateTime = ZonedDateTime.now()
     private val rowLayout: Int = when (theme) {
         AppTheme.CREAM -> R.layout.widget_row
         AppTheme.GREEN -> R.layout.widget_row_green
@@ -35,7 +35,7 @@ class DayRowsFactory(
 
     override fun onDataSetChanged() {
         days = DayListStore.get(context).read()
-        today = phoneNow().toLocalDate()
+        now = phoneNow()
     }
 
     override fun getCount() = days.size
@@ -43,7 +43,7 @@ class DayRowsFactory(
     /** The texts shown in one row, exposed for tests. */
     fun rowText(position: Int): Pair<String, String> {
         val d = days[position]
-        return "$d" to DayDots.formatDayMonth(DayDots.useByDate(today, d))
+        return "$d" to DayDots.formatDayMonth(DayDots.useByDate(now, d))
     }
 
     override fun getViewAt(position: Int): RemoteViews {

@@ -36,10 +36,10 @@ class RestartPersistenceTest {
     @Test fun verify() {
         assumeTrue(phase == "verify")
         assertEquals(listOf(7, 3, 14, 1), DayListStore.get(context).read())
-        val today = phoneNow().toLocalDate()
+        val now = phoneNow()
         val factory = DayRowsFactory(context).apply { onCreate() }
         assertEquals(4, factory.count)
-        assertEquals("7" to DayDots.formatDayMonth(today.plusDays(6)), factory.rowText(0))
-        assertEquals("1" to DayDots.formatDayMonth(today), factory.rowText(3))
+        assertEquals("7" to DayDots.formatDayMonth(DayDots.useByDate(now, 7)), factory.rowText(0))
+        assertEquals("1" to DayDots.formatDayMonth(DayDots.useByDate(now, 1)), factory.rowText(3))
     }
 }
