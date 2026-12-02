@@ -8,4 +8,8 @@
     <color name="gold">#FFCBA258</color>
     <color name="text_dark">#FF1E3932</color>
     <color name="text_muted">#FF6B7D77</color>
+    <color name="band_green">#FF00573A</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="white_line">#2EFFFFFF</color>
+    <color name="white_divider">#4DFFFFFF</color>
 </resources>

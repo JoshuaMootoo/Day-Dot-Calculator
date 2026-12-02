@@ -4,23 +4,32 @@ import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daydots.app.data.DayListStore
+import com.daydots.app.data.ThemeStore
 import com.daydots.app.ui.CafeGreen
 import com.daydots.app.ui.Cream
 import com.daydots.app.ui.DangerRed
 import com.daydots.app.ui.DayDotsScreen
 import com.daydots.app.ui.HouseGreen
+import com.daydots.app.ui.LocalPalette
 import com.daydots.app.ui.MintGreen
+import com.daydots.app.ui.SettingsScreen
 import com.daydots.app.ui.TextDark
+import com.daydots.app.ui.palette
 import com.daydots.app.ui.rememberPhoneNow
 import com.daydots.app.widget.DayDotsWidget
 
@@ -33,24 +42,42 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         val store = DayListStore.get(this)
+        val themes = ThemeStore.get(this)
         setContent {
+            val theme by themes.appTheme.collectAsStateWithLifecycle()
+            val widgetTheme by themes.widgetTheme.collectAsStateWithLifecycle()
+            var showSettings by rememberSaveable { mutableStateOf(false) }
             MaterialTheme(
                 colorScheme = lightColorScheme(
                     primary = CafeGreen, onPrimary = Cream, secondaryContainer = MintGreen,
                     background = HouseGreen, surface = Cream, onSurface = TextDark, error = DangerRed,
                 ),
             ) {
-                Surface(Modifier.fillMaxSize(), color = HouseGreen, contentColor = Cream) {
-                    val days by store.days.collectAsStateWithLifecycle()
-                    val now = rememberPhoneNow()
-                    DayDotsScreen(
-                        days = days,
-                        now = now,
-                        onAdd = store::add,
-                        onDelete = store::delete,
-                        onMove = store::move,
-                        onDragFinished = store::dragFinished,
-                    )
+                CompositionLocalProvider(LocalPalette provides theme.palette()) {
+                    Surface(Modifier.fillMaxSize(), color = HouseGreen, contentColor = Cream) {
+                        if (showSettings) {
+                            BackHandler { showSettings = false }
+                            SettingsScreen(
+                                appTheme = theme,
+                                widgetTheme = widgetTheme,
+                                onPickApp = themes::setApp,
+                                onPickWidget = themes::setWidget,
+                                onBack = { showSettings = false },
+                            )
+                        } else {
+                            val days by store.days.collectAsStateWithLifecycle()
+                            val now = rememberPhoneNow()
+                            DayDotsScreen(
+                                days = days,
+                                now = now,
+                                onAdd = store::add,
+                                onDelete = store::delete,
+                                onMove = store::move,
+                                onDragFinished = store::dragFinished,
+                                onOpenSettings = { showSettings = true },
+                            )
+                        }
+                    }
                 }
             }
         }

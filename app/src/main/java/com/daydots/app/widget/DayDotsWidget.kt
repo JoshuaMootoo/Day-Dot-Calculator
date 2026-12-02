@@ -13,6 +13,8 @@ import android.os.Build
 import android.widget.RemoteViews
 import com.daydots.app.MainActivity
 import com.daydots.app.R
+import com.daydots.app.data.AppTheme
+import com.daydots.app.data.ThemeStore
 import com.daydots.app.ui.phoneNow
 
 /** The home screen widget. Shows the same list as the app, read-only. */
@@ -59,7 +61,11 @@ object DayDotsWidget {
     }
 
     private fun buildViews(context: Context, widgetId: Int): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_day_dots)
+        val layout = when (ThemeStore.get(context).readWidget()) {
+            AppTheme.CREAM -> R.layout.widget_day_dots
+            AppTheme.GREEN -> R.layout.widget_day_dots_green
+        }
+        val views = RemoteViews(context.packageName, layout)
 
         val serviceIntent = Intent(context, DayDotsWidgetService::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)

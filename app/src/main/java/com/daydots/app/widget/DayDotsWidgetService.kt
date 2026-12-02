@@ -6,7 +6,9 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.daydots.app.R
 import com.daydots.app.core.DayDots
+import com.daydots.app.data.AppTheme
 import com.daydots.app.data.DayListStore
+import com.daydots.app.data.ThemeStore
 import com.daydots.app.ui.phoneNow
 import java.time.LocalDate
 
@@ -18,12 +20,17 @@ class DayDotsWidgetService : RemoteViewsService() {
 class DayRowsFactory(private val context: Context) : RemoteViewsService.RemoteViewsFactory {
     private var days: List<Int> = emptyList()
     private var today: LocalDate = LocalDate.now()
+    private var rowLayout: Int = R.layout.widget_row
 
     override fun onCreate() = onDataSetChanged()
 
     override fun onDataSetChanged() {
         days = DayListStore.get(context).read()
         today = phoneNow().toLocalDate()
+        rowLayout = when (ThemeStore.get(context).readWidget()) {
+            AppTheme.CREAM -> R.layout.widget_row
+            AppTheme.GREEN -> R.layout.widget_row_green
+        }
     }
 
     override fun getCount() = days.size
@@ -35,7 +42,7 @@ class DayRowsFactory(private val context: Context) : RemoteViewsService.RemoteVi
     }
 
     override fun getViewAt(position: Int): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_row)
+        val views = RemoteViews(context.packageName, rowLayout)
         if (position !in days.indices) return views
         val (left, right) = rowText(position)
         views.setTextViewText(R.id.row_days, left)
@@ -45,7 +52,7 @@ class DayRowsFactory(private val context: Context) : RemoteViewsService.RemoteVi
     }
 
     override fun getLoadingView(): RemoteViews? = null
-    override fun getViewTypeCount() = 1
+    override fun getViewTypeCount() = AppTheme.entries.size
     override fun getItemId(position: Int) = days.getOrElse(position) { position }.toLong()
     override fun hasStableIds() = true
     override fun onDestroy() {}

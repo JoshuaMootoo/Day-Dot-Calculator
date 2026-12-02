@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -76,19 +77,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import java.time.ZonedDateTime
 
-// Coffee-house palette: deep greens, cream and a warm gold.
-val HouseGreen = Color(0xFF1E3932)   // screen background
-val CafeGreen = Color(0xFF00704A)    // header, + button, highlights
-val DeepGreen = Color(0xFF006241)
-val MintGreen = Color(0xFFD4E9E2)    // column headings, soft accents
-val Cream = Color(0xFFF2F0EB)        // table card, popups
-val RowLine = Color(0xFFE0DCD2)
-val Gold = Color(0xFFCBA258)
-val TextDark = Color(0xFF1E3932)
-val TextMuted = Color(0xFF6B7D77)
-val DangerRed = Color(0xFFB3261E)
-
-private val CardShape = RoundedCornerShape(24.dp)
+val CardShape = RoundedCornerShape(24.dp)
 
 @Composable
 fun DayDotsScreen(
@@ -98,21 +87,23 @@ fun DayDotsScreen(
     onDelete: (Int) -> Unit,
     onMove: (from: Int, to: Int) -> Unit,
     onDragFinished: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
+    val p = LocalPalette.current
     var editing by rememberSaveable { mutableStateOf(false) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf<Int?>(null) }
     val today = now.toLocalDate()
 
     Box(
-        Modifier.fillMaxSize().background(HouseGreen).windowInsetsPadding(WindowInsets.safeDrawing),
+        Modifier.fillMaxSize().background(p.screen).windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Top bar: app name and Edit / Done.
+            // Top bar: app name, settings gear, Edit / Done.
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -121,6 +112,12 @@ fun DayDotsScreen(
                     "Day Dots", color = Cream, fontSize = 26.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp, modifier = Modifier.weight(1f),
                 )
+                if (!editing) {
+                    IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("settingsButton")) {
+                        Icon(Icons.Outlined.Settings, contentDescription = "Settings", tint = MintGreen)
+                    }
+                    Spacer(Modifier.width(4.dp))
+                }
                 val canEdit = editing || days.isNotEmpty()
                 Button(
                     onClick = { editing = !editing },
@@ -141,32 +138,32 @@ fun DayDotsScreen(
             Column(
                 Modifier.weight(1f, fill = false).fillMaxWidth()
                     .shadow(12.dp, CardShape, clip = false)
-                    .background(Cream, CardShape)
+                    .background(p.card, CardShape)
                     .clip(CardShape),
             ) {
-                Column(Modifier.fillMaxWidth().background(CafeGreen).padding(horizontal = 22.dp, vertical = 18.dp)) {
+                Column(Modifier.fillMaxWidth().background(p.band).padding(horizontal = 22.dp, vertical = 18.dp)) {
                     Text(
-                        "CURRENT DATE", color = MintGreen, fontSize = 13.sp,
+                        "CURRENT DATE", color = p.bandLabel, fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                         Text(
-                            DayDots.formatDayMonth(today), color = Color.White, fontSize = 34.sp,
+                            DayDots.formatDayMonth(today), color = p.bandText, fontSize = 34.sp,
                             fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("headerDate"),
                         )
                         Text(
-                            DayDots.formatTime(now.toLocalTime()), color = Color.White, fontSize = 24.sp,
+                            DayDots.formatTime(now.toLocalTime()), color = p.bandText, fontSize = 24.sp,
                             fontWeight = FontWeight.Medium, modifier = Modifier.testTag("headerTime"),
                         )
                     }
                 }
                 TableRow(
-                    modifier = Modifier.background(MintGreen),
-                    dividerColor = CafeGreen.copy(alpha = 0.3f),
-                    left = { Text("Days", color = DeepGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold) },
-                    right = { Text("Use By Date", color = DeepGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold) },
+                    modifier = Modifier.background(p.columnHeader),
+                    dividerColor = p.columnDivider,
+                    left = { Text("Days", color = p.columnHeaderText, fontSize = 16.sp, fontWeight = FontWeight.Bold) },
+                    right = { Text("Use By Date", color = p.columnHeaderText, fontSize = 16.sp, fontWeight = FontWeight.Bold) },
                 )
 
                 val listState = rememberLazyListState()
@@ -177,24 +174,24 @@ fun DayDotsScreen(
                     items(days, key = { it }) { d ->
                         ReorderableItem(reorderState, key = d) { dragging ->
                             Surface(
-                                color = if (dragging) MintGreen else Cream,
-                                contentColor = TextDark,
+                                color = if (dragging) p.dragging else p.card,
+                                contentColor = p.rowText,
                                 shadowElevation = if (dragging) 8.dp else 0.dp,
                             ) {
                                 Column {
                                     TableRow(
                                         modifier = Modifier.testTag("row_$d"),
-                                        dividerColor = RowLine,
+                                        dividerColor = p.rowLine,
                                         left = {
                                             if (editing) {
                                                 IconButton(
                                                     onClick = {},
                                                     modifier = Modifier.draggableHandle(onDragStopped = { onDragFinished() }),
-                                                ) { Icon(Icons.Filled.DragHandle, contentDescription = "Drag $d", tint = TextMuted) }
+                                                ) { Icon(Icons.Filled.DragHandle, contentDescription = "Drag $d", tint = p.muted) }
                                             }
                                             Text(
                                                 "$d", fontSize = 22.sp, fontWeight = FontWeight.Medium,
-                                                color = TextDark, textAlign = TextAlign.Center,
+                                                color = p.rowText, textAlign = TextAlign.Center,
                                                 modifier = Modifier.weight(1f).testTag("days_$d"),
                                             )
                                             if (editing) Spacer(Modifier.width(48.dp))
@@ -204,17 +201,17 @@ fun DayDotsScreen(
                                             Text(
                                                 DayDots.formatDayMonth(DayDots.useByDate(today, d)),
                                                 fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                                                color = CafeGreen, textAlign = TextAlign.Center,
+                                                color = p.dateText, textAlign = TextAlign.Center,
                                                 modifier = Modifier.weight(1f).testTag("date_$d"),
                                             )
                                             if (editing) {
                                                 IconButton(onClick = { confirmDelete = d }) {
-                                                    Icon(Icons.Outlined.Delete, contentDescription = "Delete $d", tint = DangerRed)
+                                                    Icon(Icons.Outlined.Delete, contentDescription = "Delete $d", tint = p.danger)
                                                 }
                                             }
                                         },
                                     )
-                                    HorizontalDivider(color = RowLine)
+                                    HorizontalDivider(color = p.rowLine)
                                 }
                             }
                         }
@@ -224,7 +221,7 @@ fun DayDotsScreen(
                     Text(
                         "Tap + to add a number of days",
                         Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 16.dp),
-                        color = TextMuted, fontSize = 16.sp, textAlign = TextAlign.Center,
+                        color = p.muted, fontSize = 16.sp, textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -239,10 +236,7 @@ fun DayDotsScreen(
                     elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 8.dp),
                     modifier = Modifier.size(72.dp).testTag("addButton"),
                 ) {
-                    Box(
-                        Modifier.fillMaxSize().padding(3.dp).background(Color.Transparent, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                    Box(Modifier.fillMaxSize().padding(3.dp), contentAlignment = Alignment.Center) {
                         Surface(
                             shape = CircleShape, color = Color.Transparent,
                             border = BorderStroke(2.dp, Gold), modifier = Modifier.fillMaxSize(),
@@ -261,9 +255,9 @@ fun DayDotsScreen(
     confirmDelete?.let { d ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            containerColor = Cream,
-            titleContentColor = TextDark,
-            textContentColor = TextDark,
+            containerColor = p.dialog,
+            titleContentColor = p.dialogText,
+            textContentColor = p.dialogText,
             shape = CardShape,
             title = { Text("Delete row?", fontWeight = FontWeight.Bold) },
             text = { Text("Remove $d ${if (d == 1) "day" else "days"} from the list?", fontSize = 16.sp) },
@@ -276,7 +270,7 @@ fun DayDotsScreen(
                 ) { Text("Delete", fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = null }) { Text("Cancel", color = CafeGreen, fontWeight = FontWeight.SemiBold) }
+                TextButton(onClick = { confirmDelete = null }) { Text("Cancel", color = p.textButton, fontWeight = FontWeight.SemiBold) }
             },
         )
     }
@@ -305,6 +299,7 @@ private fun TableRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddDaysDialog(existing: List<Int>, onDismiss: () -> Unit, onAdd: (Int) -> Unit) {
+    val p = LocalPalette.current
     var text by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
@@ -317,9 +312,9 @@ private fun AddDaysDialog(existing: List<Int>, onDismiss: () -> Unit, onAdd: (In
     }
 
     BasicAlertDialog(onDismissRequest = onDismiss) {
-        Surface(color = Cream, contentColor = TextDark, shape = CardShape, shadowElevation = 12.dp) {
+        Surface(color = p.dialog, contentColor = p.dialogText, shape = CardShape, shadowElevation = 12.dp) {
             Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("How many Days", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Text("How many Days", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = p.dialogText)
                 Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
@@ -331,7 +326,7 @@ private fun AddDaysDialog(existing: List<Int>, onDismiss: () -> Unit, onAdd: (In
                         shape = RoundedCornerShape(14.dp),
                         textStyle = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = TextDark),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = CafeGreen, unfocusedBorderColor = TextMuted,
+                            focusedBorderColor = Gold, unfocusedBorderColor = TextMuted,
                             cursorColor = CafeGreen, focusedContainerColor = Color.White,
                             unfocusedContainerColor = Color.White, errorBorderColor = DangerRed,
                             errorContainerColor = Color.White,
@@ -341,22 +336,22 @@ private fun AddDaysDialog(existing: List<Int>, onDismiss: () -> Unit, onAdd: (In
                         modifier = Modifier.width(112.dp).focusRequester(focus).testTag("daysField"),
                     )
                     Spacer(Modifier.width(14.dp))
-                    Text("Day", fontSize = 22.sp, fontWeight = FontWeight.Medium, color = TextDark)
+                    Text("Day", fontSize = 22.sp, fontWeight = FontWeight.Medium, color = p.dialogText)
                 }
                 error?.let {
                     Spacer(Modifier.height(10.dp))
-                    Text(it, color = DangerRed, textAlign = TextAlign.Center, modifier = Modifier.testTag("daysError"))
+                    Text(it, color = p.danger, textAlign = TextAlign.Center, modifier = Modifier.testTag("daysError"))
                 }
                 Spacer(Modifier.height(24.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onDismiss, modifier = Modifier.testTag("addCancel")) {
-                        Text("Cancel", color = CafeGreen, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Cancel", color = p.textButton, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.width(8.dp))
                     Button(
                         onClick = { submit() },
                         shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(containerColor = CafeGreen, contentColor = Color.White),
+                        colors = ButtonDefaults.buttonColors(containerColor = p.primaryButton, contentColor = p.primaryButtonText),
                         modifier = Modifier.testTag("addConfirm"),
                     ) { Text("Add", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                 }

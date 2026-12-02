@@ -16,8 +16,10 @@ class WidgetLayoutTest {
         val context: Context = ApplicationProvider.getApplicationContext()
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val parent = FrameLayout(context)
-            RemoteViews(context.packageName, R.layout.widget_day_dots).apply(context, parent)
-            RemoteViews(context.packageName, R.layout.widget_row).apply(context, parent)
+            listOf(
+                R.layout.widget_day_dots, R.layout.widget_row,
+                R.layout.widget_day_dots_green, R.layout.widget_row_green,
+            ).forEach { RemoteViews(context.packageName, it).apply(context, parent) }
         }
     }
 }
