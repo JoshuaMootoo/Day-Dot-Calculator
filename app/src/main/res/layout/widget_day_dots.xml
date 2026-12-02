@@ -24,7 +24,7 @@
             android:textSize="17sp"
             android:textStyle="bold" />
 
-        <View
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="@color/line" />
@@ -57,7 +57,7 @@
                 android:textSize="15sp" />
         </LinearLayout>
 
-        <View
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="@color/line" />
@@ -79,7 +79,7 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <View
+            <FrameLayout
                 android:layout_width="1dp"
                 android:layout_height="match_parent"
                 android:background="@color/line" />
@@ -97,7 +97,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <View
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="@color/line" />

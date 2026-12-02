@@ -14,7 +14,7 @@
         android:paddingBottom="6dp"
         android:textColor="@color/line"
         android:textSize="17sp" />
-    <View android:layout_width="1dp" android:layout_height="match_parent" android:background="@color/line" />
+    <FrameLayout android:layout_width="1dp" android:layout_height="match_parent" android:background="@color/line" />
     <TextView
         android:id="@+id/row_date"
         android:layout_width="0dp"
