@@ -1,6 +1,5 @@
 package com.daydots.app.core
 
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -19,36 +18,19 @@ object DayDots {
     private val dayMonth: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", Locale.ROOT)
 
     /**
-     * The use-by date is the calendar date reached by adding exactly
-     * days x 24 hours to the current moment, in the phone's time zone.
-     * Example: 1 day at 3:00 pm on 02/12 gives 03/12.
-     * Around a clock change (e.g. British Summer Time) this counts real hours,
-     * so close to midnight a row can land a day earlier or later than simple
-     * date counting would.
+     * The use-by date is the current time plus days x 24 hours, counted in
+     * whole calendar days so every row changes date at midnight.
+     * Example: 1 day on 02/12 (at any time of day) gives 03/12.
+     * Around a clock change this still moves by exactly one date per day.
      */
     fun useByDate(now: ZonedDateTime, days: Int): LocalDate {
         require(days in MIN_DAYS..MAX_DAYS) { "days must be $MIN_DAYS..$MAX_DAYS" }
-        return useByMoment(now, days).toLocalDate()
+        return now.toLocalDate().plusDays(days.toLong())
     }
 
-    private fun useByMoment(now: ZonedDateTime, days: Int): ZonedDateTime =
-        now.toInstant().plus(Duration.ofHours(24L * days)).atZone(now.zone)
-
-    /**
-     * The next moment (after [now]) when any of these rows would show a
-     * different date. On normal days that is the coming midnight; near a clock
-     * change it can be an hour either side. The widget sets its alarm for this.
-     */
-    fun nextDateChange(now: ZonedDateTime, days: List<Int>): Instant {
-        val zone = now.zone
-        val midnight = now.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
-        return days.filter { it in MIN_DAYS..MAX_DAYS }.fold(midnight) { soonest, d ->
-            val shift = Duration.ofHours(24L * d)
-            val target = useByMoment(now, d)
-            val rowChange = target.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().minus(shift)
-            if (rowChange.isBefore(soonest)) rowChange else soonest
-        }
-    }
+    /** Every row changes date at the next local midnight. The widget sets its alarm for this. */
+    fun nextDateChange(now: ZonedDateTime): Instant =
+        now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant()
 
     /** dd/MM, e.g. 05/03. */
     fun formatDayMonth(date: LocalDate): String = date.format(dayMonth)

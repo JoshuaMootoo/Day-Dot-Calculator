@@ -15,7 +15,6 @@ import com.daydots.app.MainActivity
 import com.daydots.app.R
 import com.daydots.app.core.DayDots
 import com.daydots.app.data.AppTheme
-import com.daydots.app.data.DayListStore
 import com.daydots.app.ui.phoneNow
 
 /**
@@ -117,17 +116,12 @@ object DayDotsWidget {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /**
-     * The next moment any row's use-by date changes (usually midnight, but an
-     * hour either side near a clock change), plus a couple of seconds.
-     */
-    fun nextRefreshMillis(context: Context): Long =
-        DayDots.nextDateChange(phoneNow(), DayListStore.get(context).read())
-            .plusSeconds(2).toEpochMilli()
+    /** Next local midnight (plus a couple of seconds), when every row's date moves on. */
+    fun nextRefreshMillis(): Long = DayDots.nextDateChange(phoneNow()).plusSeconds(2).toEpochMilli()
 
     fun scheduleMidnight(context: Context) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        val at = nextRefreshMillis(context)
+        val at = nextRefreshMillis()
         val pending = midnightIntent(context)
         val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         try {

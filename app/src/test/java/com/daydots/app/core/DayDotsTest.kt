@@ -28,47 +28,35 @@ class DayDotsTest {
     @Test fun oneMinuteBeforeMidnight() = assertEquals(d(2026, 3, 11), DayDots.useByDate(at(2026, 3, 10, 23, 59), 1))
     @Test fun exactlyMidnight() = assertEquals(d(2026, 3, 12), DayDots.useByDate(at(2026, 3, 11, 0, 0), 1))
 
-    // UK clocks go forward at 1:00 am on 29 March 2026: 24 real hours after
-    // 11:30 pm on the 28th is 12:30 am on the 30th.
-    @Test fun clocksGoForward() = assertEquals(d(2026, 3, 30), DayDots.useByDate(at(2026, 3, 28, 23, 30), 1))
+    // Clock changes don't shift anything: each day moves the date by one,
+    // and every row changes at midnight.
+    // UK clocks go forward at 1:00 am on 29 March 2026 ...
+    @Test fun clocksGoForward() = assertEquals(d(2026, 3, 29), DayDots.useByDate(at(2026, 3, 28, 23, 30), 1))
+    @Test fun spanningClocksGoingForward() = assertEquals(d(2026, 4, 9), DayDots.useByDate(at(2026, 3, 10, 23, 30), 30))
 
-    // UK clocks go back at 2:00 am on 25 October 2026: 24 real hours after
-    // 12:30 am on the 25th is 11:30 pm the same day.
-    @Test fun clocksGoBack() = assertEquals(d(2026, 10, 25), DayDots.useByDate(at(2026, 10, 25, 0, 30), 1))
+    // ... and back at 2:00 am on 25 October 2026.
+    @Test fun clocksGoBack() = assertEquals(d(2026, 10, 26), DayDots.useByDate(at(2026, 10, 25, 0, 30), 1))
+    @Test fun spanningClocksGoingBack() = assertEquals(d(2026, 11, 3), DayDots.useByDate(at(2026, 10, 4, 0, 30), 30))
 
-    // When the widget must next refresh.
-    @Test fun nextChangeOnANormalDayIsMidnight() = assertEquals(
+    // The widget refreshes at the next midnight, even on clock-change nights.
+    @Test fun nextChangeIsMidnight() = assertEquals(
         at(2026, 3, 11, 0).toInstant(),
-        DayDots.nextDateChange(at(2026, 3, 10, 15), listOf(1, 7)),
+        DayDots.nextDateChange(at(2026, 3, 10, 15)),
     )
 
-    // 30 x 24 hours from 10 March crosses the clocks going forward, so the
-    // 30-day row ticks over at 11:00 pm instead of midnight.
-    @Test fun rowSpanningClocksGoingForwardChangesAt11pm() = assertEquals(
-        at(2026, 3, 10, 23).toInstant(),
-        DayDots.nextDateChange(at(2026, 3, 10, 15), listOf(1, 7, 30)),
+    @Test fun nextChangeOnClocksGoForwardNightIsMidnight() = assertEquals(
+        at(2026, 3, 29, 0).toInstant(),
+        DayDots.nextDateChange(at(2026, 3, 28, 22, 30)),
     )
 
-    @Test fun nextChangeBeforeClocksGoForwardIsAnHourEarly() = assertEquals(
-        at(2026, 3, 28, 23).toInstant(),
-        DayDots.nextDateChange(at(2026, 3, 28, 22, 30), listOf(1)),
-    )
-
-    @Test fun nextChangeWithEmptyListIsMidnight() = assertEquals(
-        at(2026, 3, 11, 0).toInstant(),
-        DayDots.nextDateChange(at(2026, 3, 10, 15), emptyList()),
-    )
-
-    @Test fun nextChangeReallyChangesTheDate() {
-        listOf(at(2026, 3, 28, 22, 30), at(2026, 10, 24, 12), at(2026, 6, 1, 9)).forEach { now ->
-            val days = listOf(1, 2, 7, 30, 365)
-            val change = DayDots.nextDateChange(now, days).atZone(london)
-            val before = days.map { DayDots.useByDate(change.minusSeconds(1), it) }
-            val after = days.map { DayDots.useByDate(change, it) }
-            assertTrue("no row changed at $change", before != after || change.toLocalDate() != now.toLocalDate())
-            // Nothing changes between now and that moment.
-            assertEquals(days.map { DayDots.useByDate(now, it) }, before)
-        }
+    @Test fun datesOnlyChangeAtMidnight() {
+        val days = listOf(1, 2, 7, 30, 365)
+        val midnight = at(2026, 3, 29, 0) // night the clocks go forward
+        val evening = days.map { DayDots.useByDate(at(2026, 3, 28, 18), it) }
+        val before = days.map { DayDots.useByDate(midnight.minusSeconds(1), it) }
+        val after = days.map { DayDots.useByDate(midnight, it) }
+        assertEquals(evening, before)
+        assertTrue(before.zip(after).all { (b, a) -> a == b.plusDays(1) })
     }
 
     @Test fun formatDayMonthPadsZeros() = assertEquals("05/03", DayDots.formatDayMonth(d(2026, 3, 5)))
