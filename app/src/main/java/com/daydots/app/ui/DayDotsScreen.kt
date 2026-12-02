@@ -150,7 +150,7 @@ fun DayDotsScreen(
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                         Text(
-                            DayDots.formatDayMonth(today), color = p.bandText, fontSize = 34.sp,
+                            DayDots.formatWeekdayDate(today), color = p.bandText, fontSize = 30.sp, maxLines = 1,
                             fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("headerDate"),
                         )
                         Text(
@@ -197,10 +197,11 @@ fun DayDotsScreen(
                                             if (editing) Spacer(Modifier.width(48.dp))
                                         },
                                         right = {
-                                            if (editing) Spacer(Modifier.width(48.dp))
+                                            // e.g. "Wed 09/12"; slightly smaller in edit mode to leave room for the bin.
                                             Text(
-                                                DayDots.formatDayMonth(DayDots.useByDate(now, d)),
-                                                fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                                                DayDots.formatWeekdayDate(DayDots.useByDate(now, d)),
+                                                fontSize = if (editing) 18.sp else 22.sp, fontWeight = FontWeight.Bold,
+                                                maxLines = 1, softWrap = false,
                                                 color = p.dateText, textAlign = TextAlign.Center,
                                                 modifier = Modifier.weight(1f).testTag("date_$d"),
                                             )

@@ -43,7 +43,7 @@ class DayRowsFactory(
     /** The texts shown in one row, exposed for tests. */
     fun rowText(position: Int): Pair<String, String> {
         val d = days[position]
-        return "$d" to DayDots.formatDayMonth(DayDots.useByDate(now, d))
+        return "$d" to DayDots.formatWeekdayDate(DayDots.useByDate(now, d))
     }
 
     override fun getViewAt(position: Int): RemoteViews {

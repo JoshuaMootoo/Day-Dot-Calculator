@@ -62,6 +62,14 @@ class DayDotsTest {
     @Test fun formatDayMonthPadsZeros() = assertEquals("05/03", DayDots.formatDayMonth(d(2026, 3, 5)))
     @Test fun formatYearRollover() = assertEquals("03/01", DayDots.formatDayMonth(d(2027, 1, 3)))
 
+    // Day of the week, shown before each date.
+    @Test fun weekdayWednesday() = assertEquals("Wed 09/12", DayDots.formatWeekdayDate(d(2026, 12, 9), Locale.UK))
+    @Test fun weekdaySunday() = assertEquals("Sun 03/01", DayDots.formatWeekdayDate(d(2027, 1, 3), Locale.UK))
+    @Test fun weekdayLeapDay() = assertEquals("Tue 29/02", DayDots.formatWeekdayDate(d(2028, 2, 29), Locale.UK))
+    @Test fun oneDayFromWednesdayIsThursday() = assertEquals(
+        "Thu 03/12", DayDots.formatWeekdayDate(DayDots.useByDate(at(2026, 12, 2, 14, 43), 1), Locale.UK),
+    )
+
     @Test fun midnightIs12am() = assertEquals("12:00 am", DayDots.formatTime(LocalTime.of(0, 0), Locale.UK))
     @Test fun noonIs12pm() = assertEquals("12:00 pm", DayDots.formatTime(LocalTime.of(12, 0), Locale.UK))
     @Test fun usLocaleLowercased() = assertEquals("12:00 pm", DayDots.formatTime(LocalTime.of(12, 0), Locale.US))

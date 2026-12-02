@@ -31,5 +31,9 @@
         android:paddingBottom="9dp"
         android:textColor="@color/white"
         android:textSize="18sp"
+        android:maxLines="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="11sp"
+        android:autoSizeMaxTextSize="18sp"
         android:textStyle="bold" />
 </LinearLayout>

@@ -35,6 +35,12 @@ object DayDots {
     /** dd/MM, e.g. 05/03. */
     fun formatDayMonth(date: LocalDate): String = date.format(dayMonth)
 
+    /** Short day of the week plus dd/MM, e.g. "Wed 09/12", in the phone's language. */
+    fun formatWeekdayDate(date: LocalDate, locale: Locale = Locale.getDefault()): String {
+        val weekday = date.format(DateTimeFormatter.ofPattern("EEE", locale)).removeSuffix(".")
+        return "$weekday ${formatDayMonth(date)}"
+    }
+
     /**
      * 12-hour time such as "9:05 am" or "12:00 pm". The am/pm words come from the
      * phone's language and are shown in lowercase.

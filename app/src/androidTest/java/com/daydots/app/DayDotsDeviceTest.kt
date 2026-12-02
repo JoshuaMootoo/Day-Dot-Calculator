@@ -47,8 +47,8 @@ class DayDotsDeviceTest {
         assertEquals(listOf(1, 7, 30), store.read())
 
         val now = phoneNow()
-        compose.onNodeWithTag("date_7").assertTextEquals(DayDots.formatDayMonth(DayDots.useByDate(now, 7)))
-        compose.onNodeWithTag("date_1").assertTextEquals(DayDots.formatDayMonth(DayDots.useByDate(now, 1)))
+        compose.onNodeWithTag("date_7").assertTextEquals(DayDots.formatWeekdayDate(DayDots.useByDate(now, 7)))
+        compose.onNodeWithTag("date_1").assertTextEquals(DayDots.formatWeekdayDate(DayDots.useByDate(now, 1)))
 
         // Invalid input is explained and nothing is added.
         compose.onNodeWithTag("addButton").performClick()
@@ -89,7 +89,7 @@ class DayDotsDeviceTest {
         // The widget reads the same list, order and dates.
         val factory = DayRowsFactory(context).apply { onCreate() }
         assertEquals(2, factory.count)
-        assertEquals("30" to DayDots.formatDayMonth(DayDots.useByDate(now, 30)), factory.rowText(0))
-        assertEquals("1" to DayDots.formatDayMonth(DayDots.useByDate(now, 1)), factory.rowText(1))
+        assertEquals("30" to DayDots.formatWeekdayDate(DayDots.useByDate(now, 30)), factory.rowText(0))
+        assertEquals("1" to DayDots.formatWeekdayDate(DayDots.useByDate(now, 1)), factory.rowText(1))
     }
 }

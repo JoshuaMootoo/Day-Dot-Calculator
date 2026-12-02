@@ -39,7 +39,7 @@ class RestartPersistenceTest {
         val now = phoneNow()
         val factory = DayRowsFactory(context).apply { onCreate() }
         assertEquals(4, factory.count)
-        assertEquals("7" to DayDots.formatDayMonth(DayDots.useByDate(now, 7)), factory.rowText(0))
-        assertEquals("1" to DayDots.formatDayMonth(DayDots.useByDate(now, 1)), factory.rowText(3))
+        assertEquals("7" to DayDots.formatWeekdayDate(DayDots.useByDate(now, 7)), factory.rowText(0))
+        assertEquals("1" to DayDots.formatWeekdayDate(DayDots.useByDate(now, 1)), factory.rowText(3))
     }
 }
