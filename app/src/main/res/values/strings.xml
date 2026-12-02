@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Day Dots</string>
-    <string name="widget_description">Current date and your use-by dates</string>
+    <string name="widget_description">Your use-by dates</string>
 </resources>
