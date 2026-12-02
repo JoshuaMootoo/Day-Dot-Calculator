@@ -41,13 +41,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daydots.app.core.DayColours
 import com.daydots.app.data.AppTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import java.time.DayOfWeek
+import java.time.format.TextStyle as DayNameStyle
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
     appTheme: AppTheme,
     onPickApp: (AppTheme) -> Unit,
     onBack: () -> Unit,
+    dayColours: Map<DayOfWeek, Int> = DayColours.DEFAULTS,
+    onPickDayColour: (DayOfWeek, Int) -> Unit = { _, _ -> },
+    onResetDayColours: () -> Unit = {},
 ) {
     Box(
         Modifier.fillMaxSize().background(HouseGreen).windowInsetsPadding(WindowInsets.safeDrawing),
@@ -63,6 +79,8 @@ fun SettingsScreen(
             }
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ThemeSection("APP THEME", "Colours of the Day Dots app.", "appTheme", appTheme, onPickApp)
+                Spacer(Modifier.height(24.dp))
+                DayColourSection(dayColours, onPickDayColour, onResetDayColours)
                 Spacer(Modifier.height(24.dp))
                 Text(
                     "WIDGET", color = MintGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
@@ -146,5 +164,99 @@ private fun ThemeOption(theme: AppTheme, selected: Boolean, onClick: () -> Unit,
             Text(theme.label, color = Cream, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
         Text(theme.description, color = Cream.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center)
+    }
+}
+
+private fun dayName(day: DayOfWeek): String = day.getDisplayName(DayNameStyle.FULL, Locale.getDefault())
+
+/** One row per day of the week; tap a row to pick that day's sticker colour. */
+@Composable
+private fun DayColourSection(
+    colours: Map<DayOfWeek, Int>,
+    onPick: (DayOfWeek, Int) -> Unit,
+    onReset: () -> Unit,
+) {
+    var editingDay by rememberSaveable { mutableStateOf<DayOfWeek?>(null) }
+    Text(
+        "USE BY DATE COLOURS", color = MintGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        letterSpacing = 2.sp, modifier = Modifier.padding(start = 4.dp),
+    )
+    Spacer(Modifier.height(4.dp))
+    Text(
+        "Each use-by date is coloured by its day of the week, like the discard stickers. Tap a day to change its colour.",
+        color = Cream.copy(alpha = 0.8f), fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp),
+    )
+    Spacer(Modifier.height(14.dp))
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape)
+            .border(BorderStroke(1.dp, MintGreen.copy(alpha = 0.3f)), shape),
+    ) {
+        DayOfWeek.entries.forEachIndexed { i, day ->
+            val argb = colours[day] ?: DayColours.DEFAULTS.getValue(day)
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable(onClick = { editingDay = day })
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .testTag("dayColour_${day.name}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(dayName(day), color = Cream, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                // A small sticker preview in that colour.
+                Box(
+                    Modifier.width(96.dp).height(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(argb))
+                        .border(1.dp, Cream.copy(alpha = 0.4f), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        day.getDisplayName(DayNameStyle.SHORT, Locale.getDefault()).removeSuffix("."),
+                        color = Color(DayColours.textOn(argb)), fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            if (i < DayOfWeek.entries.size - 1) HorizontalDivider(color = MintGreen.copy(alpha = 0.15f))
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    TextButton(onClick = onReset, modifier = Modifier.testTag("resetDayColours")) {
+        Text("Reset to default colours", color = MintGreen, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    }
+
+    editingDay?.let { day ->
+        val current = colours[day] ?: DayColours.DEFAULTS.getValue(day)
+        AlertDialog(
+            onDismissRequest = { editingDay = null },
+            containerColor = Cream,
+            titleContentColor = TextDark,
+            shape = CardShape,
+            title = { Text("${dayName(day)} colour", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DayColours.CHOICES.chunked(4).forEach { rowColours ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            rowColours.forEach { c ->
+                                val selected = c == current
+                                Box(
+                                    Modifier.size(48.dp).clip(CircleShape).background(Color(c))
+                                        .border(if (selected) 3.dp else 1.dp, if (selected) Gold else TextMuted, CircleShape)
+                                        .clickable(role = Role.RadioButton) { onPick(day, c); editingDay = null }
+                                        .semantics { this.selected = selected }
+                                        .testTag("colourChoice_%08X".format(c)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (selected) {
+                                        Icon(Icons.Filled.Check, contentDescription = null, tint = Color(DayColours.textOn(c)))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { editingDay = null }) { Text("Cancel", color = CafeGreen, fontWeight = FontWeight.SemiBold) }
+            },
+        )
     }
 }

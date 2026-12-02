@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.daydots.app.data.DayColourStore
 import com.daydots.app.data.DayListStore
 import com.daydots.app.data.ThemeStore
 import com.daydots.app.ui.CafeGreen
@@ -43,8 +44,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = DayListStore.get(this)
         val themes = ThemeStore.get(this)
+        val dayColourStore = DayColourStore.get(this)
         setContent {
             val theme by themes.appTheme.collectAsStateWithLifecycle()
+            val dayColours by dayColourStore.colours.collectAsStateWithLifecycle()
             var showSettings by rememberSaveable { mutableStateOf(false) }
             MaterialTheme(
                 colorScheme = lightColorScheme(
@@ -60,6 +63,9 @@ class MainActivity : ComponentActivity() {
                                 appTheme = theme,
                                 onPickApp = themes::setApp,
                                 onBack = { showSettings = false },
+                                dayColours = dayColours,
+                                onPickDayColour = dayColourStore::set,
+                                onResetDayColours = dayColourStore::resetToDefaults,
                             )
                         } else {
                             val days by store.days.collectAsStateWithLifecycle()
@@ -67,6 +73,7 @@ class MainActivity : ComponentActivity() {
                             DayDotsScreen(
                                 days = days,
                                 now = now,
+                                dayColours = dayColours,
                                 onAdd = store::add,
                                 onDelete = store::delete,
                                 onMove = store::move,

@@ -70,11 +70,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daydots.app.core.DayColours
 import com.daydots.app.core.DayDots
 import com.daydots.app.core.DaysInput
 import com.daydots.app.core.DaysInputValidator
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import java.time.DayOfWeek
 import java.time.ZonedDateTime
 
 val CardShape = RoundedCornerShape(24.dp)
@@ -83,6 +85,7 @@ val CardShape = RoundedCornerShape(24.dp)
 fun DayDotsScreen(
     days: List<Int>,
     now: ZonedDateTime,
+    dayColours: Map<DayOfWeek, Int> = DayColours.DEFAULTS,
     onAdd: (Int) -> Unit,
     onDelete: (Int) -> Unit,
     onMove: (from: Int, to: Int) -> Unit,
@@ -179,8 +182,12 @@ fun DayDotsScreen(
                                 shadowElevation = if (dragging) 8.dp else 0.dp,
                             ) {
                                 Column {
+                                    val useBy = DayDots.useByDate(now, d)
+                                    val stickerArgb = DayColours.colourFor(useBy, dayColours)
+                                    val stickerText = Color(DayColours.textOn(stickerArgb))
                                     TableRow(
                                         modifier = Modifier.testTag("row_$d"),
+                                        rightBackground = Color(stickerArgb),
                                         dividerColor = p.rowLine,
                                         left = {
                                             if (editing) {
@@ -199,15 +206,15 @@ fun DayDotsScreen(
                                         right = {
                                             // e.g. "Wed 09/12"; slightly smaller in edit mode to leave room for the bin.
                                             Text(
-                                                DayDots.formatWeekdayDate(DayDots.useByDate(now, d)),
+                                                DayDots.formatWeekdayDate(useBy),
                                                 fontSize = if (editing) 18.sp else 22.sp, fontWeight = FontWeight.Bold,
                                                 maxLines = 1, softWrap = false,
-                                                color = p.dateText, textAlign = TextAlign.Center,
+                                                color = stickerText, textAlign = TextAlign.Center,
                                                 modifier = Modifier.weight(1f).testTag("date_$d"),
                                             )
                                             if (editing) {
                                                 IconButton(onClick = { confirmDelete = d }) {
-                                                    Icon(Icons.Outlined.Delete, contentDescription = "Delete $d", tint = p.danger)
+                                                    Icon(Icons.Outlined.Delete, contentDescription = "Delete $d", tint = stickerText)
                                                 }
                                             }
                                         },
@@ -281,6 +288,7 @@ fun DayDotsScreen(
 private fun TableRow(
     modifier: Modifier = Modifier,
     dividerColor: Color,
+    rightBackground: Color = Color.Transparent,
     left: @Composable RowScope.() -> Unit,
     right: @Composable RowScope.() -> Unit,
 ) {
@@ -290,8 +298,10 @@ private fun TableRow(
             horizontalArrangement = Arrangement.Center,
         ) { left() }
         VerticalDivider(Modifier.fillMaxHeight(), color = dividerColor)
+        // The Use By Date cell is filled with the day's sticker colour.
         Row(
-            Modifier.weight(1f).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            Modifier.weight(1f).fillMaxHeight().background(rightBackground).padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) { right() }
     }
