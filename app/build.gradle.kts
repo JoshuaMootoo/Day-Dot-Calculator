@@ -21,8 +21,8 @@ android {
         applicationId = "com.daydots.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -38,6 +38,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Test builds install as a separate app ("Day Dots test"), so
+            // running tests on the phone never touches the real app or its list.
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

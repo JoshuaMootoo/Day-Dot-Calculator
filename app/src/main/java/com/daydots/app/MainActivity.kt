@@ -1,35 +1,46 @@
 package com.daydots.app
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daydots.app.data.DayListStore
+import com.daydots.app.ui.CafeGreen
+import com.daydots.app.ui.Cream
+import com.daydots.app.ui.DangerRed
 import com.daydots.app.ui.DayDotsScreen
-import com.daydots.app.ui.Ink
-import com.daydots.app.ui.Line
+import com.daydots.app.ui.HouseGreen
+import com.daydots.app.ui.MintGreen
+import com.daydots.app.ui.TextDark
 import com.daydots.app.ui.rememberPhoneNow
 import com.daydots.app.widget.DayDotsWidget
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Dark green background, so keep the status bar icons light.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         val store = DayListStore.get(this)
         setContent {
             MaterialTheme(
-                colorScheme = darkColorScheme(
-                    background = Ink, surface = Ink, onBackground = Line, onSurface = Line, primary = Line,
+                colorScheme = lightColorScheme(
+                    primary = CafeGreen, onPrimary = Cream, secondaryContainer = MintGreen,
+                    background = HouseGreen, surface = Cream, onSurface = TextDark, error = DangerRed,
                 ),
             ) {
-                Surface(Modifier.fillMaxSize(), color = Ink, contentColor = Line) {
+                Surface(Modifier.fillMaxSize(), color = HouseGreen, contentColor = Cream) {
                     val days by store.days.collectAsStateWithLifecycle()
                     val now = rememberPhoneNow()
                     DayDotsScreen(

@@ -1,6 +1,11 @@
 <resources>
-    <color name="ink">#FF050505</color>
-    <color name="line">#FFE6E6E6</color>
-    <color name="muted">#FF9E9E9E</color>
-    <color name="divider_soft">#99E6E6E6</color>
+    <color name="house_green">#FF1E3932</color>
+    <color name="cafe_green">#FF00704A</color>
+    <color name="deep_green">#FF006241</color>
+    <color name="mint_green">#FFD4E9E2</color>
+    <color name="cream">#FFF2F0EB</color>
+    <color name="row_line">#FFE0DCD2</color>
+    <color name="gold">#FFCBA258</color>
+    <color name="text_dark">#FF1E3932</color>
+    <color name="text_muted">#FF6B7D77</color>
 </resources>
