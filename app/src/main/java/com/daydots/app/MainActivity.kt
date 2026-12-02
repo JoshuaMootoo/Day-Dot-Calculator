@@ -45,7 +45,6 @@ class MainActivity : ComponentActivity() {
         val themes = ThemeStore.get(this)
         setContent {
             val theme by themes.appTheme.collectAsStateWithLifecycle()
-            val widgetTheme by themes.widgetTheme.collectAsStateWithLifecycle()
             var showSettings by rememberSaveable { mutableStateOf(false) }
             MaterialTheme(
                 colorScheme = lightColorScheme(
@@ -59,9 +58,7 @@ class MainActivity : ComponentActivity() {
                             BackHandler { showSettings = false }
                             SettingsScreen(
                                 appTheme = theme,
-                                widgetTheme = widgetTheme,
                                 onPickApp = themes::setApp,
-                                onPickWidget = themes::setWidget,
                                 onBack = { showSettings = false },
                             )
                         } else {

@@ -14,19 +14,29 @@ import android.widget.RemoteViews
 import com.daydots.app.MainActivity
 import com.daydots.app.R
 import com.daydots.app.data.AppTheme
-import com.daydots.app.data.ThemeStore
 import com.daydots.app.ui.phoneNow
 
-/** The home screen widget. Shows the same list as the app, read-only. */
-class DayDotsWidgetProvider : AppWidgetProvider() {
+/**
+ * The home screen widgets. Shows the same list as the app, read-only.
+ * There are two in the widget list, one per theme, so the look is chosen when
+ * the widget is added.
+ */
+open class BaseDayDotsWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         DayDotsWidget.refreshAll(context)
     }
 
     override fun onEnabled(context: Context) = DayDotsWidget.refreshAll(context)
 
-    override fun onDisabled(context: Context) = DayDotsWidget.cancelMidnight(context)
+    // Only stops the midnight alarm once no Day Dots widget of either kind is left.
+    override fun onDisabled(context: Context) = DayDotsWidget.refreshAll(context)
 }
+
+/** "Day Dots Cream" in the widget list. (Name kept so widgets already placed keep working.) */
+class DayDotsWidgetProvider : BaseDayDotsWidgetProvider()
+
+/** "Day Dots Green" in the widget list. */
+class DayDotsGreenWidgetProvider : BaseDayDotsWidgetProvider()
 
 /**
  * Wakes the widget after midnight, a restart, an app update, or a clock /
@@ -41,27 +51,32 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
 object DayDotsWidget {
     const val ACTION_MIDNIGHT = "com.daydots.app.action.MIDNIGHT_REFRESH"
 
-    private fun ids(context: Context): IntArray =
-        AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, DayDotsWidgetProvider::class.java))
+    const val EXTRA_THEME = "com.daydots.app.extra.THEME"
+
+    /** Which theme each kind of widget uses. */
+    private val providers = listOf(
+        DayDotsWidgetProvider::class.java to AppTheme.CREAM,
+        DayDotsGreenWidgetProvider::class.java to AppTheme.GREEN,
+    )
 
     /** Redraw every Day Dots widget and set the alarm for the next midnight. */
     fun refreshAll(context: Context) {
         val app = context.applicationContext
         val manager = AppWidgetManager.getInstance(app)
-        val ids = ids(app)
-        if (ids.isEmpty()) {
-            cancelMidnight(app)
-            return
+        var any = false
+        for ((provider, theme) in providers) {
+            val ids = manager.getAppWidgetIds(ComponentName(app, provider))
+            if (ids.isEmpty()) continue
+            any = true
+            for (id in ids) manager.updateAppWidget(id, buildViews(app, id, theme))
+            @Suppress("DEPRECATION")
+            manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
         }
-        for (id in ids) manager.updateAppWidget(id, buildViews(app, id))
-        @Suppress("DEPRECATION")
-        manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
-        scheduleMidnight(app)
+        if (any) scheduleMidnight(app) else cancelMidnight(app)
     }
 
-    private fun buildViews(context: Context, widgetId: Int): RemoteViews {
-        val layout = when (ThemeStore.get(context).readWidget()) {
+    private fun buildViews(context: Context, widgetId: Int, theme: AppTheme): RemoteViews {
+        val layout = when (theme) {
             AppTheme.CREAM -> R.layout.widget_day_dots
             AppTheme.GREEN -> R.layout.widget_day_dots_green
         }
@@ -69,6 +84,7 @@ object DayDotsWidget {
 
         val serviceIntent = Intent(context, DayDotsWidgetService::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            putExtra(EXTRA_THEME, theme.name)
             data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
         }
         @Suppress("DEPRECATION")

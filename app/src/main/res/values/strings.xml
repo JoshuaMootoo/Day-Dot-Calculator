@@ -1,4 +1,8 @@
 <resources>
     <string name="app_name">Day Dots</string>
     <string name="widget_description">Your use-by dates</string>
+    <string name="widget_cream_label">Day Dots Cream</string>
+    <string name="widget_cream_description">Cream table with green dates</string>
+    <string name="widget_green_label">Day Dots Green</string>
+    <string name="widget_green_description">Green table with white text</string>
 </resources>

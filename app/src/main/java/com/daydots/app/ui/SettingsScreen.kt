@@ -46,9 +46,7 @@ import com.daydots.app.data.AppTheme
 @Composable
 fun SettingsScreen(
     appTheme: AppTheme,
-    widgetTheme: AppTheme,
     onPickApp: (AppTheme) -> Unit,
-    onPickWidget: (AppTheme) -> Unit,
     onBack: () -> Unit,
 ) {
     Box(
@@ -65,7 +63,16 @@ fun SettingsScreen(
             }
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ThemeSection("APP THEME", "Colours of the Day Dots app.", "appTheme", appTheme, onPickApp)
-                ThemeSection("WIDGET THEME", "Colours of the home screen widget.", "widgetTheme", widgetTheme, onPickWidget)
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    "WIDGET", color = MintGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 2.sp, modifier = Modifier.padding(start = 4.dp),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Pick \"Day Dots Cream\" or \"Day Dots Green\" when you add the widget to your home screen.",
+                    color = Cream.copy(alpha = 0.8f), fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp),
+                )
                 Spacer(Modifier.height(24.dp))
             }
         }

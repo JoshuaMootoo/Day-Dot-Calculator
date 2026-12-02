@@ -8,29 +8,34 @@ import com.daydots.app.R
 import com.daydots.app.core.DayDots
 import com.daydots.app.data.AppTheme
 import com.daydots.app.data.DayListStore
-import com.daydots.app.data.ThemeStore
 import com.daydots.app.ui.phoneNow
 import java.time.LocalDate
 
 /** Supplies the rows for the widget's scrollable list. */
 class DayDotsWidgetService : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = DayRowsFactory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
+        val theme = AppTheme.entries.firstOrNull { it.name == intent.getStringExtra(DayDotsWidget.EXTRA_THEME) }
+            ?: AppTheme.CREAM
+        return DayRowsFactory(applicationContext, theme)
+    }
 }
 
-class DayRowsFactory(private val context: Context) : RemoteViewsService.RemoteViewsFactory {
+class DayRowsFactory(
+    private val context: Context,
+    theme: AppTheme = AppTheme.CREAM,
+) : RemoteViewsService.RemoteViewsFactory {
     private var days: List<Int> = emptyList()
     private var today: LocalDate = LocalDate.now()
-    private var rowLayout: Int = R.layout.widget_row
+    private val rowLayout: Int = when (theme) {
+        AppTheme.CREAM -> R.layout.widget_row
+        AppTheme.GREEN -> R.layout.widget_row_green
+    }
 
     override fun onCreate() = onDataSetChanged()
 
     override fun onDataSetChanged() {
         days = DayListStore.get(context).read()
         today = phoneNow().toLocalDate()
-        rowLayout = when (ThemeStore.get(context).readWidget()) {
-            AppTheme.CREAM -> R.layout.widget_row
-            AppTheme.GREEN -> R.layout.widget_row_green
-        }
     }
 
     override fun getCount() = days.size
@@ -52,7 +57,7 @@ class DayRowsFactory(private val context: Context) : RemoteViewsService.RemoteVi
     }
 
     override fun getLoadingView(): RemoteViews? = null
-    override fun getViewTypeCount() = AppTheme.entries.size
+    override fun getViewTypeCount() = 1
     override fun getItemId(position: Int) = days.getOrElse(position) { position }.toLong()
     override fun hasStableIds() = true
     override fun onDestroy() {}

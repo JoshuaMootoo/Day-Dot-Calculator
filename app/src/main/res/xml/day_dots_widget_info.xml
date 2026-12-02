@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:description="@string/widget_description"
+    android:description="@string/widget_cream_description"
     android:initialLayout="@layout/widget_day_dots"
     android:previewLayout="@layout/widget_day_dots"
     android:minWidth="180dp"
