@@ -29,6 +29,29 @@ class ShelfLifeScreenTest {
 
     @Before @After fun showEverything() = store.setAllShown(ShelfLifeCatalog.items.map { it.id }, true)
 
+    @Test fun switchSwapsBetweenOnceOpenedAndDelivered() {
+        compose.onNodeWithTag("shelfButton").performClick()
+        compose.onNodeWithTag("shelfList").performScrollToNode(hasTestTag("shelfRow_${milk.id}"))
+        compose.onNodeWithTag("shelfUseBy_${milk.id}").assertIsDisplayed()
+        compose.onNodeWithTag("shelfDelivered_${milk.id}").assertDoesNotExist()
+
+        compose.onNodeWithTag("modeDelivered").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("shelfDelivered_${milk.id}").assertIsDisplayed()
+        compose.onNodeWithTag("shelfUseBy_${milk.id}").assertDoesNotExist()
+
+        compose.onNodeWithTag("modeOpened").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("shelfUseBy_${milk.id}").assertIsDisplayed()
+
+        // Leaving and coming back always opens on "Once opened".
+        compose.onNodeWithTag("modeDelivered").performClick()
+        compose.onNodeWithTag("shelfBack").performClick()
+        compose.onNodeWithTag("shelfButton").performClick()
+        compose.onNodeWithTag("shelfList").performScrollToNode(hasTestTag("shelfRow_${milk.id}"))
+        compose.onNodeWithTag("shelfUseBy_${milk.id}").assertIsDisplayed()
+    }
+
     @Test fun choosingHidesAndShowsItemsAndIsSaved() {
         compose.onNodeWithTag("shelfButton").performClick()
         compose.onNodeWithTag("shelfList").performScrollToNode(hasTestTag("shelfRow_${milk.id}"))

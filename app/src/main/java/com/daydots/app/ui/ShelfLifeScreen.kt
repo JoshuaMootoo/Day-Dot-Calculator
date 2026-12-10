@@ -71,6 +71,9 @@ fun ShelfLifeScreen(
     onBack: () -> Unit,
 ) {
     val p = LocalPalette.current
+    // Always opens on "Once opened", the column used for day dots.
+    var showDelivered by rememberSaveable { mutableStateOf(false) }
+    val onShowDelivered: (Boolean) -> Unit = { showDelivered = it }
     var choosing by rememberSaveable { mutableStateOf(false) }
     val all = ShelfLifeCatalog.items
     val visible = if (choosing) all else all.filter { it.id !in hidden }
@@ -111,7 +114,30 @@ fun ShelfLifeScreen(
                 )
                 Text(DayDots.formatTime(now.toLocalTime()), color = p.bandText, fontSize = 18.sp)
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
+
+            // Switch between the sheet's two columns.
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MintGreen.copy(alpha = 0.18f)).padding(4.dp),
+            ) {
+                listOf(false to "Once opened", true to "Delivered").forEach { (delivered, label) ->
+                    val selected = showDelivered == delivered
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(50))
+                            .background(if (selected) MintGreen else Color.Transparent)
+                            .clickable { onShowDelivered(delivered) }
+                            .padding(vertical = 10.dp)
+                            .testTag(if (delivered) "modeDelivered" else "modeOpened"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            label, color = if (selected) TextDark else Cream, fontSize = 15.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
 
             if (choosing) {
                 Text(
@@ -152,7 +178,7 @@ fun ShelfLifeScreen(
                         val shown = item.id !in hidden
                         ShelfRow(
                             item = item, now = now, dayColours = dayColours,
-                            choosing = choosing, shown = shown,
+                            choosing = choosing, shown = shown, showDelivered = showDelivered,
                             onToggle = { onSetShown(item.id, !shown) },
                         )
                         Spacer(Modifier.height(2.dp))
@@ -171,39 +197,38 @@ private fun ShelfRow(
     dayColours: Map<DayOfWeek, Int>,
     choosing: Boolean,
     shown: Boolean,
+    showDelivered: Boolean,
     onToggle: () -> Unit,
 ) {
     val p = LocalPalette.current
-    val cardModifier = Modifier.fillMaxWidth()
+    val rowModifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
         .clip(RoundedCornerShape(12.dp)).background(p.card)
         .then(if (choosing) Modifier.clickable(onClick = onToggle) else Modifier)
         .alpha(if (choosing && !shown) 0.5f else 1f)
         .testTag("shelfRow_${item.id}")
 
-    Column(cardModifier) {
-        // Name and notes.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (choosing) {
-                Checkbox(
-                    checked = shown, onCheckedChange = { onToggle() },
-                    colors = CheckboxDefaults.colors(checkedColor = CafeGreen, uncheckedColor = p.muted),
-                    modifier = Modifier.testTag("shelfCheck_${item.id}"),
-                )
-            }
-            Column(Modifier.weight(1f).padding(start = if (choosing) 0.dp else 14.dp, top = 10.dp, bottom = 8.dp, end = 14.dp)) {
-                Text(item.name, color = p.rowText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                item.note?.let { Text(it, color = p.muted, fontSize = 12.sp, lineHeight = 15.sp) }
-            }
+    // One box at a time: the column picked with the switch at the top.
+    Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
+        if (choosing) {
+            Checkbox(
+                checked = shown, onCheckedChange = { onToggle() },
+                colors = CheckboxDefaults.colors(checkedColor = CafeGreen, uncheckedColor = p.muted),
+                modifier = Modifier.testTag("shelfCheck_${item.id}"),
+            )
         }
-        // Both columns from the sheet, each with its own use-by date.
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Column(Modifier.weight(1.3f).padding(start = if (choosing) 0.dp else 14.dp, top = 10.dp, bottom = 10.dp, end = 8.dp)) {
+            Text(item.name, color = p.rowText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            // The sheet's notes are about display / once opened, so only show them there.
+            if (!showDelivered) item.note?.let { Text(it, color = p.muted, fontSize = 12.sp, lineHeight = 15.sp) }
+        }
+        if (showDelivered) {
             UseByCell(
-                label = "Delivered", life = item.delivered, now = now, dayColours = dayColours,
+                life = item.delivered, now = now, dayColours = dayColours,
                 modifier = Modifier.weight(1f).fillMaxHeight().testTag("shelfDelivered_${item.id}"),
             )
-            Spacer(Modifier.width(2.dp).fillMaxHeight().background(p.card))
+        } else {
             UseByCell(
-                label = "Once opened", life = item.life, now = now, dayColours = dayColours,
+                life = item.life, now = now, dayColours = dayColours,
                 modifier = Modifier.weight(1f).fillMaxHeight().testTag("shelfUseBy_${item.id}"),
             )
         }
@@ -212,7 +237,6 @@ private fun ShelfRow(
 
 @Composable
 private fun UseByCell(
-    label: String,
     life: ShelfLife,
     now: ZonedDateTime,
     dayColours: Map<DayOfWeek, Int>,
@@ -234,10 +258,10 @@ private fun UseByCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        // e.g. "Once opened · 3 days"
-        val lifeText = ShelfLifeRules.describe(life)
-        val heading = if (date == null) label else "$label · $lifeText"
-        Text(heading, color = textColour.copy(alpha = 0.85f), fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 1)
+        // The shelf life itself, e.g. "3 days", above its use-by date.
+        if (date != null) {
+            Text(ShelfLifeRules.describe(life), color = textColour.copy(alpha = 0.85f), fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 1)
+        }
         when (useBy) {
             is UseBy.OnDate -> Text(
                 DayDots.formatWeekdayDate(useBy.date), color = textColour, fontSize = 18.sp,

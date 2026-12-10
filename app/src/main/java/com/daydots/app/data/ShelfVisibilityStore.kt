@@ -31,7 +31,6 @@ class ShelfVisibilityStore private constructor(context: Context) {
 
     companion object {
         private const val KEY = "shelf_hidden"
-
         @Volatile private var instance: ShelfVisibilityStore? = null
         fun get(context: Context): ShelfVisibilityStore =
             instance ?: synchronized(this) {
