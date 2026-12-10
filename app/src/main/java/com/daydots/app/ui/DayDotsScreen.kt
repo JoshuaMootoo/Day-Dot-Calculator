@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BasicAlertDialog
@@ -91,6 +92,7 @@ fun DayDotsScreen(
     onMove: (from: Int, to: Int) -> Unit,
     onDragFinished: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenShelfLife: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -116,6 +118,9 @@ fun DayDotsScreen(
                     letterSpacing = 0.5.sp, modifier = Modifier.weight(1f),
                 )
                 if (!editing) {
+                    IconButton(onClick = onOpenShelfLife, modifier = Modifier.testTag("shelfButton")) {
+                        Icon(Icons.Outlined.Inventory2, contentDescription = "Shelf life list", tint = MintGreen)
+                    }
                     IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("settingsButton")) {
                         Icon(Icons.Outlined.Settings, contentDescription = "Settings", tint = MintGreen)
                     }

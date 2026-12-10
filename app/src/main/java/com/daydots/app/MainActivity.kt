@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daydots.app.data.DayColourStore
 import com.daydots.app.data.DayListStore
+import com.daydots.app.data.ShelfVisibilityStore
+import com.daydots.app.ui.ShelfLifeScreen
 import com.daydots.app.data.ThemeStore
 import com.daydots.app.ui.CafeGreen
 import com.daydots.app.ui.Cream
@@ -45,10 +47,12 @@ class MainActivity : ComponentActivity() {
         val store = DayListStore.get(this)
         val themes = ThemeStore.get(this)
         val dayColourStore = DayColourStore.get(this)
+        val shelfStore = ShelfVisibilityStore.get(this)
         setContent {
             val theme by themes.appTheme.collectAsStateWithLifecycle()
             val dayColours by dayColourStore.colours.collectAsStateWithLifecycle()
             var showSettings by rememberSaveable { mutableStateOf(false) }
+            var showShelfLife by rememberSaveable { mutableStateOf(false) }
             MaterialTheme(
                 colorScheme = lightColorScheme(
                     primary = CafeGreen, onPrimary = Cream, secondaryContainer = MintGreen,
@@ -57,7 +61,18 @@ class MainActivity : ComponentActivity() {
             ) {
                 CompositionLocalProvider(LocalPalette provides theme.palette()) {
                     Surface(Modifier.fillMaxSize(), color = HouseGreen, contentColor = Cream) {
-                        if (showSettings) {
+                        if (showShelfLife) {
+                            BackHandler { showShelfLife = false }
+                            val hidden by shelfStore.hidden.collectAsStateWithLifecycle()
+                            ShelfLifeScreen(
+                                now = rememberPhoneNow(),
+                                hidden = hidden,
+                                dayColours = dayColours,
+                                onSetShown = shelfStore::setShown,
+                                onSetAllShown = shelfStore::setAllShown,
+                                onBack = { showShelfLife = false },
+                            )
+                        } else if (showSettings) {
                             BackHandler { showSettings = false }
                             SettingsScreen(
                                 appTheme = theme,
@@ -79,6 +94,7 @@ class MainActivity : ComponentActivity() {
                                 onMove = store::move,
                                 onDragFinished = store::dragFinished,
                                 onOpenSettings = { showSettings = true },
+                                onOpenShelfLife = { showShelfLife = true },
                             )
                         }
                     }
