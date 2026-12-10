@@ -57,6 +57,26 @@ class ShelfLifeTest {
         assertEquals("24 hours if kept ambient", item("Chai concentrate").note)
     }
 
+    @Test fun deliveredColumnAgainstTheSheets() {
+        assertEquals(ShelfLife.Days(2), item("Red velvet scroll").delivered)
+        assertEquals(ShelfLife.Days(3), item("Muffins").delivered)
+        assertEquals(ShelfLife.Days(14), item("Gluten free granola bar").delivered)
+        assertEquals(ShelfLife.Days(29), item("All syrups (core & LTO)").delivered)
+        assertEquals(ShelfLife.Days(8), item("Dairy milk").delivered)
+        assertEquals(ShelfLife.Days(7), item("Egg bites / egg white bites").delivered)
+        assertEquals(ShelfLife.Days(7), item("Fruit juices, lemonades, juice shots & juice based drinks").delivered)
+        assertEquals(ShelfLife.MadeInStore, item("Cold brew").delivered)
+        assertEquals(ShelfLife.MadeInStore, item("Mocha sauce").delivered)
+    }
+
+    @Test fun deliveredDateCountsFromToday() =
+        assertEquals(UseBy.OnDate(LocalDate.of(2027, 1, 8)), ShelfLifeRules.useBy(now, item("Sea salt").delivered))
+
+    @Test fun madeInStoreHasNoDate() {
+        assertEquals(UseBy.NoDate("Made in store"), ShelfLifeRules.useBy(now, ShelfLife.MadeInStore))
+        assertEquals("Made in store", ShelfLifeRules.describe(ShelfLife.MadeInStore))
+    }
+
     @Test fun describesShelfLife() {
         assertEquals("1 day", ShelfLifeRules.describe(ShelfLife.Days(1)))
         assertEquals("14 days", ShelfLifeRules.describe(ShelfLife.Days(14)))

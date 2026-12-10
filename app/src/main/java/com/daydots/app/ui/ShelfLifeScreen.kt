@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.daydots.app.core.DayColours
 import com.daydots.app.core.DayDots
 import com.daydots.app.core.ShelfItem
+import com.daydots.app.core.ShelfLife
 import com.daydots.app.core.ShelfLifeCatalog
 import com.daydots.app.core.ShelfLifeRules
 import com.daydots.app.core.UseBy
@@ -173,47 +174,70 @@ private fun ShelfRow(
     onToggle: () -> Unit,
 ) {
     val p = LocalPalette.current
-    val useBy = ShelfLifeRules.useBy(now, item.life)
-    val rowModifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+    val cardModifier = Modifier.fillMaxWidth()
         .clip(RoundedCornerShape(12.dp)).background(p.card)
         .then(if (choosing) Modifier.clickable(onClick = onToggle) else Modifier)
         .alpha(if (choosing && !shown) 0.5f else 1f)
         .testTag("shelfRow_${item.id}")
 
-    Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
-        if (choosing) {
-            Checkbox(
-                checked = shown, onCheckedChange = { onToggle() },
-                colors = CheckboxDefaults.colors(checkedColor = CafeGreen, uncheckedColor = p.muted),
-                modifier = Modifier.testTag("shelfCheck_${item.id}"),
+    Column(cardModifier) {
+        // Name and notes.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (choosing) {
+                Checkbox(
+                    checked = shown, onCheckedChange = { onToggle() },
+                    colors = CheckboxDefaults.colors(checkedColor = CafeGreen, uncheckedColor = p.muted),
+                    modifier = Modifier.testTag("shelfCheck_${item.id}"),
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = if (choosing) 0.dp else 14.dp, top = 10.dp, bottom = 8.dp, end = 14.dp)) {
+                Text(item.name, color = p.rowText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                item.note?.let { Text(it, color = p.muted, fontSize = 12.sp, lineHeight = 15.sp) }
+            }
+        }
+        // Both columns from the sheet, each with its own use-by date.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            UseByCell(
+                label = "Delivered", life = item.delivered, now = now, dayColours = dayColours,
+                modifier = Modifier.weight(1f).fillMaxHeight().testTag("shelfDelivered_${item.id}"),
+            )
+            Spacer(Modifier.width(2.dp).fillMaxHeight().background(p.card))
+            UseByCell(
+                label = "Once opened", life = item.life, now = now, dayColours = dayColours,
+                modifier = Modifier.weight(1f).fillMaxHeight().testTag("shelfUseBy_${item.id}"),
             )
         }
-        Column(Modifier.weight(1.35f).padding(start = if (choosing) 0.dp else 14.dp, top = 10.dp, bottom = 10.dp, end = 8.dp)) {
-            Text(item.name, color = p.rowText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-            Text(ShelfLifeRules.describe(item.life), color = p.muted, fontSize = 13.sp)
-            item.note?.let { Text(it, color = p.muted, fontSize = 12.sp, lineHeight = 15.sp) }
-        }
-        UseByCell(useBy, dayColours, Modifier.weight(1f).fillMaxHeight().testTag("shelfUseBy_${item.id}"))
     }
 }
 
 @Composable
-private fun UseByCell(useBy: UseBy, dayColours: Map<DayOfWeek, Int>, modifier: Modifier) {
+private fun UseByCell(
+    label: String,
+    life: ShelfLife,
+    now: ZonedDateTime,
+    dayColours: Map<DayOfWeek, Int>,
+    modifier: Modifier,
+) {
     val p = LocalPalette.current
+    val useBy = ShelfLifeRules.useBy(now, life)
     val date = when (useBy) {
         is UseBy.OnDate -> useBy.date
         is UseBy.OnDateAt -> useBy.date
         is UseBy.EndOfDay -> useBy.date
-        is UseBy.SeePack -> null
+        is UseBy.SeePack, is UseBy.NoDate -> null
     }
     val background = date?.let { Color(DayColours.colourFor(it, dayColours)) } ?: p.rowLine.copy(alpha = 0.35f)
     val textColour = date?.let { Color(DayColours.textOn(DayColours.colourFor(it, dayColours))) } ?: p.rowText
 
     Column(
-        modifier.background(background).padding(horizontal = 8.dp, vertical = 10.dp),
+        modifier.background(background).padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        // e.g. "Once opened · 3 days"
+        val lifeText = ShelfLifeRules.describe(life)
+        val heading = if (date == null) label else "$label · $lifeText"
+        Text(heading, color = textColour.copy(alpha = 0.85f), fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 1)
         when (useBy) {
             is UseBy.OnDate -> Text(
                 DayDots.formatWeekdayDate(useBy.date), color = textColour, fontSize = 18.sp,
@@ -229,6 +253,9 @@ private fun UseByCell(useBy: UseBy, dayColours: Map<DayOfWeek, Int>, modifier: M
             }
             is UseBy.SeePack -> Text(
                 useBy.text, color = textColour, fontSize = 14.sp, textAlign = TextAlign.Center, lineHeight = 17.sp,
+            )
+            is UseBy.NoDate -> Text(
+                useBy.text, color = textColour, fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium,
             )
         }
     }
