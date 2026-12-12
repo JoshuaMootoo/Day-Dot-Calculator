@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daydots.app.core.ShelfLifeCatalog
+import com.daydots.app.data.ShelfListStore
 import com.daydots.app.data.ShelfVisibilityStore
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,7 +28,10 @@ class ShelfLifeScreenTest {
 
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    @Before @After fun showEverything() = store.setAllShown(ShelfLifeCatalog.items.map { it.id }, true)
+    @Before @After fun startFresh() {
+        ShelfListStore.get(context).import(ShelfLifeCatalog.list)
+        store.setAllShown(store.read(), true)
+    }
 
     @Test fun switchSwapsBetweenOnceOpenedAndDelivered() {
         compose.onNodeWithTag("shelfButton").performClick()

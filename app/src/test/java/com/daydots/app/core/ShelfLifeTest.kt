@@ -43,8 +43,8 @@ class ShelfLifeTest {
         val items = ShelfLifeCatalog.items
         assertEquals(items.size, items.map { it.id }.toSet().size)
         assertEquals(77, items.size) // 42 ambient + 35 chilled rows on the sheets
-        assertTrue(ShelfLifeCatalog.sections.any { it.startsWith("Ambient") })
-        assertTrue(ShelfLifeCatalog.sections.any { it.startsWith("Chilled") })
+        assertTrue(ShelfLifeCatalog.list.sections.any { it.startsWith("Ambient") })
+        assertTrue(ShelfLifeCatalog.list.sections.any { it.startsWith("Chilled") })
         assertTrue(items.none { it.section.isBlank() })
     }
 
@@ -54,7 +54,7 @@ class ShelfLifeTest {
         assertEquals(ShelfLife.Hours(48), item("Frappuccino roast").life)
         assertEquals(ShelfLife.Months(5), item("Cinnamon").life)
         assertEquals(ShelfLife.EndOfDay, item("Blackberry puck").life)
-        assertEquals("24 hours if kept ambient", item("Chai concentrate").note)
+        assertEquals("24 hours ambient", item("Chai concentrate").note)
     }
 
     @Test fun deliveredColumnAgainstTheSheets() {
@@ -64,7 +64,7 @@ class ShelfLifeTest {
         assertEquals(ShelfLife.Days(29), item("All syrups (core & LTO)").delivered)
         assertEquals(ShelfLife.Days(8), item("Dairy milk").delivered)
         assertEquals(ShelfLife.Days(7), item("Egg bites / egg white bites").delivered)
-        assertEquals(ShelfLife.Days(7), item("Fruit juices, lemonades, juice shots & juice based drinks").delivered)
+        assertEquals(ShelfLife.Days(7), item("RTD (fruit juices /lemonades / juice shots / juice based drinks)").delivered)
         assertEquals(ShelfLife.MadeInStore, item("Cold brew").delivered)
         assertEquals(ShelfLife.MadeInStore, item("Mocha sauce").delivered)
     }
