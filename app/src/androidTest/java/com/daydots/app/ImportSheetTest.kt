@@ -17,7 +17,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daydots.app.core.ShelfLife
-import com.daydots.app.core.ShelfLifeCatalog
+import com.daydots.app.core.ShelfList
+import com.daydots.app.core.SampleShelfList
 import com.daydots.app.data.PdfSheetReader
 import com.daydots.app.data.ShelfListStore
 import com.daydots.app.data.ShelfVisibilityStore
@@ -43,7 +44,7 @@ class ImportSheetTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Before @After fun startFresh() {
-        lists.import(ShelfLifeCatalog.list)
+        lists.import(SampleShelfList.list)
         hidden.setAllShown(hidden.read(), true)
     }
 
@@ -61,8 +62,8 @@ class ImportSheetTest {
         put(100f, 80f, "PRODUCT"); put(300f, 75f, "MINIMUM SHELF LIFE DELIVERED TO STORE")
         put(300f, 86f, "(INCLUDES DISPLAY LIFE)"); put(500f, 80f, "SHELF LIFE ON DISPLAY / ONCE OPENED")
         put(300f, 105f, "DRINKS - CHILLED STORAGE - CHILLED OPENED")
-        put(100f, 125f, "DAIRY MILK"); put(300f, 125f, "8 days"); put(500f, 125f, "4 days")
-        put(100f, 145f, "MELON JUICE"); put(300f, 145f, "29 days"); put(500f, 145f, "5 days (24 hours ambient)")
+        put(100f, 125f, "PLAIN MILK"); put(300f, 125f, "6 days"); put(500f, 125f, "4 days")
+        put(100f, 145f, "MELON JUICE"); put(300f, 145f, "40 days"); put(500f, 145f, "5 days (keep cold)")
         put(100f, 165f, "PEARS"); put(300f, 165f, "Follow the pear guide")
     }
 
@@ -80,15 +81,15 @@ class ImportSheetTest {
 
     @Test fun importIsCheckedFixedSavedAndCanBeUndone() {
         assumeTrue(PdfSheetReader.supported)
-        // Dairy milk is hidden before the import, and should still be hidden after it.
-        hidden.setShown(lists.read().items.single { it.name == "Dairy milk" }.id, false)
+        // Plain milk is hidden before the import, and should still be hidden after it.
+        hidden.setShown(lists.read().items.single { it.name == "Plain milk" }.id, false)
         openEdit()
         startImport(sheet())
 
         compose.onNodeWithTag("importTitle").assertTextContains("Summer FY30")
         compose.onNodeWithTag("importSummary").assertTextContains("3 items", substring = true)
         compose.onNodeWithTag("importSummary").assertTextContains("2 new, 1 with a different shelf life", substring = true)
-        assertEquals("Nothing changes before Save", "Holiday FY27", lists.read().title)
+        assertEquals("Nothing changes before Save", "Sample FY30", lists.read().title)
 
         // Fix the row it couldn't make sense of.
         val pears = "chilled-drinks-chilled-storage-chilled-opened-|pears"
@@ -100,9 +101,9 @@ class ImportSheetTest {
 
         val saved = lists.read()
         assertEquals("Summer FY30", saved.title)
-        assertEquals(listOf("Dairy milk", "Melon juice", "Pears"), saved.items.map { it.name })
+        assertEquals(listOf("Plain milk", "Melon juice", "Pears"), saved.items.map { it.name })
         assertEquals(ShelfLife.Days(4), saved.items[0].life)
-        assertEquals("24 hours ambient", saved.items[1].note)
+        assertEquals("Keep cold", saved.items[1].note)
         assertEquals(ShelfLife.Other("Use your eyes"), saved.items[2].life)
         assertTrue(saved.items[0].id in hidden.read())
         assertTrue(saved.items[1].id !in hidden.read())
@@ -112,7 +113,25 @@ class ImportSheetTest {
         compose.onNodeWithTag("chooseButton").performClick()
         compose.onNodeWithTag("undoImport").performClick()
         compose.waitForIdle()
-        assertEquals(ShelfLifeCatalog.list, lists.read())
+        assertEquals(SampleShelfList.list, lists.read())
+    }
+
+    @Test fun startsEmptyAndOffersImport() {
+        assumeTrue(PdfSheetReader.supported)
+        lists.import(ShelfList.EMPTY)
+        compose.onNodeWithTag("shelfButton").performClick()
+        compose.onNodeWithTag("shelfStart").assertIsDisplayed()
+        compose.onNodeWithTag("importButton").assertIsDisplayed()
+        compose.onNodeWithTag("chooseButton").assertDoesNotExist()
+
+        startImport(sheet())
+        compose.onNodeWithTag("importSummary").assertTextContains("3 items.")
+        compose.onNodeWithTag("importSave").performClick()
+        compose.waitForIdle()
+        assertEquals(3, lists.read().items.size)
+        // There was no earlier list, so there is nothing to undo.
+        compose.onNodeWithTag("chooseButton").performClick()
+        compose.onNodeWithTag("undoImport").assertDoesNotExist()
     }
 
     @Test fun otherPdfChangesNothing() {
@@ -121,11 +140,11 @@ class ImportSheetTest {
         startImport(pdf { put -> put(300f, 100f, "Just a letter about nothing") })
         compose.onNodeWithTag("importFailed").assertIsDisplayed()
         compose.onNodeWithTag("importCancel").performClick()
-        assertEquals(ShelfLifeCatalog.list, lists.read())
+        assertEquals(SampleShelfList.list, lists.read())
 
         startImport(File(context.cacheDir, "broken.pdf").apply { writeText("not a pdf") })
         compose.onNodeWithTag("importFailed").assertIsDisplayed()
-        assertEquals(ShelfLifeCatalog.list, lists.read())
+        assertEquals(SampleShelfList.list, lists.read())
     }
 
     @Test fun addEditAndDeleteByHand() {
@@ -158,6 +177,6 @@ class ImportSheetTest {
         assertTrue(lists.read().items.any { it.id == added.id })
         compose.onNodeWithTag("itemDelete").performClick()
         compose.waitForIdle()
-        assertEquals(ShelfLifeCatalog.list, lists.read())
+        assertEquals(SampleShelfList.list, lists.read())
     }
 }

@@ -12,69 +12,35 @@ class ShelfLifeTest {
     private val london = ZoneId.of("Europe/London")
     private val now = ZonedDateTime.of(2026, 12, 10, 17, 44, 0, 0, london) // Thu 10/12, 5:44 pm
 
-    private fun item(name: String) = ShelfLifeCatalog.items.single { it.name == name }
+    private fun useBy(life: ShelfLife) = ShelfLifeRules.useBy(now, life)
 
-    @Test fun daysCountFromToday() =
-        assertEquals(UseBy.OnDate(LocalDate.of(2026, 12, 13)), ShelfLifeRules.useBy(now, item("Dairy milk").life))
+    @Test fun daysCountFromToday() = assertEquals(UseBy.OnDate(LocalDate.of(2026, 12, 13)), useBy(ShelfLife.Days(3)))
+    @Test fun daysCrossTheNewYear() = assertEquals(UseBy.OnDate(LocalDate.of(2027, 1, 8)), useBy(ShelfLife.Days(29)))
 
     @Test fun hoursCountFromNow() =
-        assertEquals(UseBy.OnDateAt(LocalDateTime.of(2026, 12, 11, 17, 44)), ShelfLifeRules.useBy(now, item("Muffins").life))
+        assertEquals(UseBy.OnDateAt(LocalDateTime.of(2026, 12, 11, 17, 44)), useBy(ShelfLife.Hours(24)))
 
     @Test fun twelveHoursCanRollPastMidnight() =
-        assertEquals(UseBy.OnDateAt(LocalDateTime.of(2026, 12, 11, 5, 44)),
-            ShelfLifeRules.useBy(now, item("Teavana green (for iced tea)").life))
+        assertEquals(UseBy.OnDateAt(LocalDateTime.of(2026, 12, 11, 5, 44)), useBy(ShelfLife.Hours(12)))
 
     @Test fun monthsCountCalendarMonths() =
-        assertEquals(UseBy.OnDate(LocalDate.of(2027, 6, 10)), ShelfLifeRules.useBy(now, item("Sugar").life))
+        assertEquals(UseBy.OnDate(LocalDate.of(2027, 6, 10)), useBy(ShelfLife.Months(6)))
 
-    @Test fun monthsAtEndOfMonthClamp() =
-        assertEquals(UseBy.OnDate(LocalDate.of(2027, 2, 28)),
-            ShelfLifeRules.useBy(ZonedDateTime.of(2026, 10, 31, 9, 0, 0, 0, london), item("Nutmeg").life))
+    @Test fun monthsAtEndOfMonthClamp() = assertEquals(
+        UseBy.OnDate(LocalDate.of(2027, 2, 28)),
+        ShelfLifeRules.useBy(ZonedDateTime.of(2026, 10, 31, 9, 0, 0, 0, london), ShelfLife.Months(4)),
+    )
 
-    @Test fun endOfDayIsToday() =
-        assertEquals(UseBy.EndOfDay(LocalDate.of(2026, 12, 10)), ShelfLifeRules.useBy(now, item("Luxury fruit toast").life))
+    @Test fun endOfDayIsToday() = assertEquals(UseBy.EndOfDay(LocalDate.of(2026, 12, 10)), useBy(ShelfLife.EndOfDay))
 
     @Test fun packItemsSayWhichDate() {
-        assertEquals(UseBy.SeePack("See best before date on pack"), ShelfLifeRules.useBy(now, item("Sea salt").life))
-        assertEquals(UseBy.SeePack("See use by date on pack"), ShelfLifeRules.useBy(now, item("Butter portions").life))
+        assertEquals(UseBy.SeePack("See best before date on pack"), useBy(ShelfLife.SeePack("best before")))
+        assertEquals(UseBy.SeePack("See use by date on pack"), useBy(ShelfLife.SeePack("use by")))
     }
 
-    @Test fun catalogHasBothSheetsAndUniqueIds() {
-        val items = ShelfLifeCatalog.items
-        assertEquals(items.size, items.map { it.id }.toSet().size)
-        assertEquals(77, items.size) // 42 ambient + 35 chilled rows on the sheets
-        assertTrue(ShelfLifeCatalog.list.sections.any { it.startsWith("Ambient") })
-        assertTrue(ShelfLifeCatalog.list.sections.any { it.startsWith("Chilled") })
-        assertTrue(items.none { it.section.isBlank() })
-    }
-
-    @Test fun spotChecksAgainstTheSheets() {
-        assertEquals(ShelfLife.Days(30), item("All syrups (core & LTO)").life)
-        assertEquals(ShelfLife.Days(7), item("Cold brew").life)
-        assertEquals(ShelfLife.Hours(48), item("Frappuccino roast").life)
-        assertEquals(ShelfLife.Months(5), item("Cinnamon").life)
-        assertEquals(ShelfLife.EndOfDay, item("Blackberry puck").life)
-        assertEquals("24 hours ambient", item("Chai concentrate").note)
-    }
-
-    @Test fun deliveredColumnAgainstTheSheets() {
-        assertEquals(ShelfLife.Days(2), item("Red velvet scroll").delivered)
-        assertEquals(ShelfLife.Days(3), item("Muffins").delivered)
-        assertEquals(ShelfLife.Days(14), item("Gluten free granola bar").delivered)
-        assertEquals(ShelfLife.Days(29), item("All syrups (core & LTO)").delivered)
-        assertEquals(ShelfLife.Days(8), item("Dairy milk").delivered)
-        assertEquals(ShelfLife.Days(7), item("Egg bites / egg white bites").delivered)
-        assertEquals(ShelfLife.Days(7), item("RTD (fruit juices /lemonades / juice shots / juice based drinks)").delivered)
-        assertEquals(ShelfLife.MadeInStore, item("Cold brew").delivered)
-        assertEquals(ShelfLife.MadeInStore, item("Mocha sauce").delivered)
-    }
-
-    @Test fun deliveredDateCountsFromToday() =
-        assertEquals(UseBy.OnDate(LocalDate.of(2027, 1, 8)), ShelfLifeRules.useBy(now, item("Sea salt").delivered))
-
-    @Test fun madeInStoreHasNoDate() {
-        assertEquals(UseBy.NoDate("Made in store"), ShelfLifeRules.useBy(now, ShelfLife.MadeInStore))
-        assertEquals("Made in store", ShelfLifeRules.describe(ShelfLife.MadeInStore))
+    @Test fun someItemsHaveNoDate() {
+        assertEquals(UseBy.NoDate("Made in store"), useBy(ShelfLife.MadeInStore))
+        assertEquals(UseBy.NoDate("Ask a manager"), useBy(ShelfLife.Other("Ask a manager")))
     }
 
     @Test fun describesShelfLife() {
@@ -83,5 +49,14 @@ class ShelfLifeTest {
         assertEquals("24 hours", ShelfLifeRules.describe(ShelfLife.Hours(24)))
         assertEquals("6 months", ShelfLifeRules.describe(ShelfLife.Months(6)))
         assertEquals("End of day", ShelfLifeRules.describe(ShelfLife.EndOfDay))
+        assertEquals("Made in store", ShelfLifeRules.describe(ShelfLife.MadeInStore))
+        assertEquals("Use by date on pack", ShelfLifeRules.describe(ShelfLife.SeePack("use by")))
+    }
+
+    @Test fun theAppStartsWithNoItems() {
+        assertTrue(ShelfList.EMPTY.isEmpty)
+        assertEquals(listOf("First"), ShelfList.EMPTY.withItem(
+            ShelfItem("A", "First", ShelfLife.Days(1), ShelfLife.Days(1)),
+        ).items.map { it.name })
     }
 }

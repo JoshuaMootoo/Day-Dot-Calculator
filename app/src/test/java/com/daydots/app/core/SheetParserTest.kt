@@ -45,8 +45,8 @@ class SheetParserTest {
         put(700f, 800f, "WIN30_MISC_0001")
         header("UK WINTER/SPRING FY30 SHELF LIFE", "CHILLED DISPLAY", 1)
         put(300f, 100f, "DRINKS - MADE IN STORE - STORED CHILLED", 1)
-        row(115f, "UHT CREAM 1L", "made in store", "3 days (24 hours ambient)", 1)
-        row(130f, "SPICE MIX (CORE & LTO)", "29 days", "6 months", 1)
+        row(115f, "UHT SHAKE 2L", "made in store", "3 days (keep cold)", 1)
+        row(130f, "SPICE MIX (CORE & LTO)", "40 days", "6 months", 1)
         put(100f, 400f, "xxxx", 1)
         return SheetParser.parse(words) as SheetResult.Sheet
     }
@@ -57,11 +57,11 @@ class SheetParserTest {
         val s = sheet()
         assertEquals("Winter/Spring FY30", s.title)
         assertEquals(
-            listOf("Split buns (Plain, Iced)", "Lemon cake", "Fruit loaf", "Nut bar", "Pears", "UHT cream 1L", "Spice mix (core & LTO)"),
+            listOf("Split buns (Plain, Iced)", "Lemon cake", "Fruit loaf", "Nut bar", "Pears", "UHT shake 2L", "Spice mix (core & LTO)"),
             s.items.map { it.item.name },
         )
         assertEquals("Ambient · Cakes (ambient storage, ambient display)", s.named("Lemon cake").item.section)
-        assertEquals("Chilled · Drinks (made in store, stored chilled)", s.named("UHT cream 1L").item.section)
+        assertEquals("Chilled · Drinks (made in store, stored chilled)", s.named("UHT shake 2L").item.section)
     }
 
     @Test fun readsBothColumns() {
@@ -70,8 +70,8 @@ class SheetParserTest {
         assertEquals(ShelfLife.Hours(24), s.named("Lemon cake").item.life)
         assertEquals(ShelfLife.EndOfDay, s.named("Fruit loaf").item.life)
         assertEquals(ShelfLife.SeePack("best before"), s.named("Nut bar").item.life)
-        assertEquals(ShelfLife.MadeInStore, s.named("UHT cream 1L").item.delivered)
-        assertEquals("24 hours ambient", s.named("UHT cream 1L").item.note)
+        assertEquals(ShelfLife.MadeInStore, s.named("UHT shake 2L").item.delivered)
+        assertEquals("Keep cold", s.named("UHT shake 2L").item.note)
         assertEquals(ShelfLife.Months(6), s.named("Spice mix (core & LTO)").item.life)
     }
 
@@ -133,8 +133,8 @@ class ShelfListTest {
             ),
         )
         assertEquals(tricky, ShelfListCodec.decode(ShelfListCodec.encode(tricky)))
-        assertEquals(ShelfLifeCatalog.list, ShelfListCodec.decode(ShelfListCodec.encode(ShelfLifeCatalog.list)))
-        assertEquals(ShelfList("Empty", emptyList()), ShelfListCodec.decode(ShelfListCodec.encode(ShelfList("Empty", emptyList()))))
+        assertEquals(SampleShelfList.list, ShelfListCodec.decode(ShelfListCodec.encode(SampleShelfList.list)))
+        assertEquals(ShelfList.EMPTY, ShelfListCodec.decode(ShelfListCodec.encode(ShelfList.EMPTY)))
         assertNull(ShelfListCodec.decode(null))
         assertNull(ShelfListCodec.decode("Title\nnot an item"))
     }
@@ -152,7 +152,7 @@ class ShelfListTest {
         assertEquals(ShelfLife.Days(7), LifeKind.DAYS.build(" 7 "))
         listOf("", "0", "-1", "2.5", "1000", "abc").forEach { assertNull(it, LifeKind.DAYS.build(it)) }
         assertNull(LifeKind.OTHER.build("  "))
-        ShelfLifeCatalog.items.flatMap { listOf(it.life, it.delivered) }.forEach { life ->
+        SampleShelfList.list.items.flatMap { listOf(it.life, it.delivered) }.forEach { life ->
             assertEquals(life, LifeKind.of(life).build(LifeKind.textOf(life)))
         }
     }

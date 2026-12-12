@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasTestTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.daydots.app.core.ShelfLifeCatalog
+import com.daydots.app.core.SampleShelfList
 import com.daydots.app.data.ShelfListStore
 import com.daydots.app.data.ShelfVisibilityStore
 import org.junit.After
@@ -24,12 +24,12 @@ import org.junit.runner.RunWith
 class ShelfLifeScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val store get() = ShelfVisibilityStore.get(context)
-    private val milk = ShelfLifeCatalog.items.single { it.name == "Dairy milk" }
+    private val milk = SampleShelfList.list.items.single { it.name == "Plain milk" }
 
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Before @After fun startFresh() {
-        ShelfListStore.get(context).import(ShelfLifeCatalog.list)
+        ShelfListStore.get(context).import(SampleShelfList.list)
         store.setAllShown(store.read(), true)
     }
 
@@ -61,7 +61,7 @@ class ShelfLifeScreenTest {
         compose.onNodeWithTag("shelfList").performScrollToNode(hasTestTag("shelfRow_${milk.id}"))
         compose.onNodeWithTag("shelfRow_${milk.id}").assertIsDisplayed()
 
-        // Hide dairy milk.
+        // Hide plain milk.
         compose.onNodeWithTag("chooseButton").performClick()
         compose.onNodeWithTag("shelfList").performScrollToNode(hasTestTag("shelfCheck_${milk.id}"))
         compose.onNodeWithTag("shelfCheck_${milk.id}").performClick()

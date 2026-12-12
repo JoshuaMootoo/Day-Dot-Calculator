@@ -57,6 +57,11 @@ android {
     }
     buildFeatures { compose = true }
     testOptions { unitTests.isReturnDefaultValues = true }
+    // Made-up data used by both kinds of test.
+    sourceSets {
+        getByName("test").java.srcDir("src/sharedTest/java")
+        getByName("androidTest").java.srcDir("src/sharedTest/java")
+    }
 }
 
 kotlin {

@@ -74,7 +74,7 @@ object SheetParser {
 
     private fun isHeaderTail(s: Segment) = s.text.contains("INCLUDES DISPLAY LIFE", ignoreCase = true)
 
-    /** A black band such as "BAKERY - AMBIENT STORAGE - AMBIENT DISPLAY". */
+    /** A band across the table, such as "CAKES - AMBIENT STORAGE - AMBIENT DISPLAY". */
     private fun isSection(s: Segment, column: Int) = column == 1 && Regex("\\s[-–]\\s").containsMatchIn(s.text) &&
         Regex("(?i)storage|display|opened|chilled").containsMatchIn(s.text)
 
@@ -227,11 +227,10 @@ object SheetParser {
 
     private val keepCapitals = setOf("UHT", "RTD", "LTO", "BAU", "GF", "PB", "SF", "VE", "BLT", "UK", "PSL", "BBQ")
     private val properNames = setOf(
-        "teavana", "frappuccino", "starbucks", "refresha", "bridor", "christmas", "easter", "valentine",
-        "victoria", "greek", "mexican", "marmite", "pepsi", "poppi", "santa", "biscoff", "lotus", "york",
+        "christmas", "easter", "valentine", "santa", "victoria", "greek", "mexican", "belgian", "italian", "french", "york",
     )
 
-    /** "CARROT CAKE" becomes "Carrot cake"; names that already use small letters are left alone. */
+    /** "LEMON CAKE" becomes "Lemon cake"; names that already use small letters are left alone. */
     fun tidyName(raw: String): String {
         val words = raw.trim().replace(Regex("\\s+"), " ").replace(" ,", ",").split(" ").map { word ->
             Regex("[\\p{L}]+(?:['’][\\p{L}]+)?").replace(word) { m ->

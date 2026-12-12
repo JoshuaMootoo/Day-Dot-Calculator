@@ -3,7 +3,6 @@ package com.daydots.app.data
 import android.content.Context
 import com.daydots.app.core.SheetChanges
 import com.daydots.app.core.ShelfItem
-import com.daydots.app.core.ShelfLifeCatalog
 import com.daydots.app.core.ShelfList
 import com.daydots.app.core.ShelfListCodec
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,8 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The shelf-life list itself. Starts as the built-in sheet, and can be edited by
- * hand or replaced by importing a new season's PDF. Saved straight away.
+ * The shelf-life list itself. Starts empty, and is filled by importing a
+ * season's PDF or adding items by hand. Saved straight away.
  */
 class ShelfListStore private constructor(private val context: Context) {
     private val prefs = context.getSharedPreferences(DayListStore.PREFS_NAME, Context.MODE_PRIVATE)
@@ -24,7 +23,7 @@ class ShelfListStore private constructor(private val context: Context) {
     private val _previousTitle = MutableStateFlow(ShelfListCodec.decode(prefs.getString(KEY_PREVIOUS, null))?.title)
     val previousTitle: StateFlow<String?> = _previousTitle.asStateFlow()
 
-    fun read(): ShelfList = ShelfListCodec.decode(prefs.getString(KEY_LIST, null)) ?: ShelfLifeCatalog.list
+    fun read(): ShelfList = ShelfListCodec.decode(prefs.getString(KEY_LIST, null)) ?: ShelfList.EMPTY
 
     @Synchronized
     fun saveItem(item: ShelfItem) = save(read().withItem(item))
@@ -38,8 +37,10 @@ class ShelfListStore private constructor(private val context: Context) {
         val old = read()
         val hidden = ShelfVisibilityStore.get(context)
         val hiddenNames = old.items.filter { it.id in hidden.read() }.map { SheetChanges.key(it.name) }.toSet()
-        prefs.edit().putString(KEY_PREVIOUS, ShelfListCodec.encode(old)).commit()
-        _previousTitle.value = old.title
+        // Nothing worth going back to if the list was empty.
+        val previous = old.takeUnless { it.isEmpty }
+        prefs.edit().putString(KEY_PREVIOUS, previous?.let(ShelfListCodec::encode)).commit()
+        _previousTitle.value = previous?.title
         save(new)
         hidden.setAllShown(new.items.map { it.id }, true)
         hidden.setAllShown(new.items.filter { SheetChanges.key(it.name) in hiddenNames }.map { it.id }, false)

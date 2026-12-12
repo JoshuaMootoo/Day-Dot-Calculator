@@ -96,9 +96,12 @@ fun ShelfLifeScreen(
                 }
                 Column(Modifier.weight(1f)) {
                     Text("Shelf life", color = Cream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                    Text(list.title, color = MintGreen, fontSize = 14.sp, modifier = Modifier.testTag("shelfTitle"))
+                    if (list.title.isNotBlank()) {
+                        Text(list.title, color = MintGreen, fontSize = 14.sp, modifier = Modifier.testTag("shelfTitle"))
+                    }
                 }
-                Button(
+                // Nothing to edit until there are items; the empty screen has its own buttons.
+                if (choosing || all.isNotEmpty()) Button(
                     onClick = { choosing = !choosing },
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
@@ -108,7 +111,9 @@ fun ShelfLifeScreen(
                 ) { Text(if (choosing) "Done" else "Edit", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             }
 
-            if (choosing) {
+            if (all.isEmpty()) {
+                EmptyList(previousTitle, onImport = onImport, onAdd = { editing = "" }, onUndoImport = onUndoImport)
+            } else if (choosing) {
                 EditTools(
                     shownCount = all.count { it.id !in hidden }, total = all.size, previousTitle = previousTitle,
                     onImport = onImport, onAdd = { editing = "" }, onUndoImport = onUndoImport,
@@ -154,7 +159,7 @@ fun ShelfLifeScreen(
                 Spacer(Modifier.height(6.dp))
             }
 
-            if (visible.isEmpty()) {
+            if (visible.isEmpty() && all.isNotEmpty()) {
                 Text(
                     "No items shown. Tap Edit to pick the items you want.",
                     color = Cream.copy(alpha = 0.85f), fontSize = 16.sp, textAlign = TextAlign.Center,
@@ -208,6 +213,29 @@ fun ShelfLifeScreen(
     }
 }
 
+/** Shown until a sheet is imported or an item is added. */
+@Composable
+private fun EmptyList(previousTitle: String?, onImport: () -> Unit, onAdd: () -> Unit, onUndoImport: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(24.dp).testTag("shelfStart"), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Your shelf life list is empty", color = Cream, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Import this season's shelf life sheet from its PDF, or add items yourself.",
+            color = Cream.copy(alpha = 0.85f), fontSize = 16.sp, lineHeight = 23.sp, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(22.dp))
+        Button(
+            onClick = onImport, shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(containerColor = CafeGreen, contentColor = Color.White),
+            modifier = Modifier.fillMaxWidth().testTag("importButton"),
+        ) { Text("Import new sheet", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().testTag("addItem")) { Text("Add item", color = MintGreen) }
+        if (previousTitle != null) {
+            TextButton(onClick = onUndoImport, modifier = Modifier.testTag("undoImport")) { Text("Bring back my previous list", color = Gold) }
+        }
+    }
+}
+
 /** The tools at the top while editing: import, add, undo, and show or hide everything. */
 @Composable
 private fun EditTools(
@@ -230,7 +258,7 @@ private fun EditTools(
     }
     if (previousTitle != null) {
         TextButton(onClick = onUndoImport, modifier = Modifier.testTag("undoImport")) {
-            Text("Undo import (go back to $previousTitle)", color = Gold)
+            Text(if (previousTitle.isBlank()) "Undo import" else "Undo import (go back to $previousTitle)", color = Gold)
         }
     }
     Text(

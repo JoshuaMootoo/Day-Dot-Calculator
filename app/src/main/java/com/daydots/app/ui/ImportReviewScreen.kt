@@ -120,7 +120,8 @@ private fun ReviewList(review: ImportState.Review, current: ShelfList, onEdit: (
             Column(Modifier.padding(4.dp)) {
                 Text(review.title, color = Cream, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("importTitle"))
                 Text(
-                    "${review.items.size} items. Compared with your ${current.title} list: ${changes.added} new, " +
+                    if (current.isEmpty) "${review.items.size} items."
+                    else "${review.items.size} items. Compared with your current list: ${changes.added} new, " +
                         "${changes.changed} with a different shelf life, ${changes.removed.size} no longer on the sheet.",
                     color = Cream.copy(alpha = 0.85f), fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag("importSummary"),
                 )
@@ -132,11 +133,11 @@ private fun ReviewList(review: ImportState.Review, current: ShelfList, onEdit: (
         }
         if (toCheck.isNotEmpty()) {
             header("Check these first (${toCheck.size})")
-            items(toCheck, key = { "check_" + it.item.id }) { ReviewRow(it, changes, onEdit) }
+            items(toCheck, key = { "check_" + it.item.id }) { ReviewRow(it, changes, !current.isEmpty, onEdit) }
         }
         review.items.filter { it.check == null }.groupBy { it.item.section }.forEach { (section, rows) ->
             header(section)
-            items(rows, key = { it.item.id }) { ReviewRow(it, changes, onEdit) }
+            items(rows, key = { it.item.id }) { ReviewRow(it, changes, !current.isEmpty, onEdit) }
         }
         if (changes.removed.isNotEmpty()) {
             header("No longer on the sheet (${changes.removed.size})")
@@ -154,13 +155,13 @@ private fun ReviewList(review: ImportState.Review, current: ShelfList, onEdit: (
 private fun LazyListScope.header(text: String) = item(key = "header_$text") { SectionHeader(text) }
 
 @Composable
-private fun ReviewRow(parsed: ParsedItem, changes: SheetChanges, onEdit: (String) -> Unit) {
+private fun ReviewRow(parsed: ParsedItem, changes: SheetChanges, compare: Boolean, onEdit: (String) -> Unit) {
     val before = changes.before(parsed.item)
     ItemSummary(
         item = parsed.item,
         badge = when {
             parsed.check != null -> parsed.check
-            changes.isNew(parsed.item) -> "New"
+            compare && changes.isNew(parsed.item) -> "New"
             before != null -> "Was: " + lifeSummary(before)
             else -> null
         },

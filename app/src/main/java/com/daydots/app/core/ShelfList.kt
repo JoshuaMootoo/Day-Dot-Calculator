@@ -3,6 +3,7 @@ package com.daydots.app.core
 /** The shelf-life list on the phone: which season it is, and its items in order. */
 data class ShelfList(val title: String, val items: List<ShelfItem>) {
     val sections: List<String> get() = items.map { it.section }.distinct()
+    val isEmpty: Boolean get() = items.isEmpty()
 
     /** Adds [item], or replaces the one with the same id. It goes at the end of its section. */
     fun withItem(item: ShelfItem): ShelfList {
@@ -22,6 +23,11 @@ data class ShelfList(val title: String, val items: List<ShelfItem>) {
         val base = ShelfItem.idFor(section, name)
         val used = items.map { it.id }.toSet()
         return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base-$it" }.first { it !in used }
+    }
+
+    companion object {
+        /** What the app starts with, until a sheet is imported or items are added. */
+        val EMPTY = ShelfList("", emptyList())
     }
 }
 
@@ -52,7 +58,7 @@ object ShelfListCodec {
             .joinToString("\t", transform = ::escape)
     }).joinToString("\n")
 
-    /** Null when the text is missing or damaged, so the built-in list is used instead. */
+    /** Null when the text is missing or damaged, so the list starts empty instead. */
     fun decode(text: String?): ShelfList? {
         val lines = text?.split("\n") ?: return null
         val items = lines.drop(1).map { line ->

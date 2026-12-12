@@ -60,7 +60,7 @@ fun ItemEditor(
 ) {
     val p = LocalPalette.current
     var name by rememberSaveable { mutableStateOf(item?.name.orEmpty()) }
-    var section by rememberSaveable { mutableStateOf(item?.section ?: sections.firstOrNull().orEmpty()) }
+    var section by rememberSaveable { mutableStateOf(item?.section ?: sections.firstOrNull() ?: "My items") }
     var note by rememberSaveable { mutableStateOf(item?.note.orEmpty()) }
     var openedKind by rememberSaveable { mutableStateOf(item?.let { LifeKind.of(it.life) } ?: LifeKind.DAYS) }
     var openedText by rememberSaveable { mutableStateOf(item?.let { LifeKind.textOf(it.life) }.orEmpty()) }
