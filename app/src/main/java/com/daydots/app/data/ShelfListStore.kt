@@ -3,6 +3,7 @@ package com.daydots.app.data
 import android.content.Context
 import com.daydots.app.core.SheetChanges
 import com.daydots.app.core.ShelfItem
+import com.daydots.app.core.ShelfLifeCatalog
 import com.daydots.app.core.ShelfList
 import com.daydots.app.core.ShelfListCodec
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,8 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The shelf-life list itself. Starts empty, and is filled by importing a
- * season's PDF or adding items by hand. Saved straight away.
+ * The shelf-life list itself. Starts as the built-in list, and can be edited by
+ * hand or replaced by importing a new season's PDF. Saved straight away.
  */
 class ShelfListStore private constructor(private val context: Context) {
     private val prefs = context.getSharedPreferences(DayListStore.PREFS_NAME, Context.MODE_PRIVATE)
@@ -23,7 +24,7 @@ class ShelfListStore private constructor(private val context: Context) {
     private val _previousTitle = MutableStateFlow(ShelfListCodec.decode(prefs.getString(KEY_PREVIOUS, null))?.title)
     val previousTitle: StateFlow<String?> = _previousTitle.asStateFlow()
 
-    fun read(): ShelfList = ShelfListCodec.decode(prefs.getString(KEY_LIST, null)) ?: ShelfList.EMPTY
+    fun read(): ShelfList = ShelfListCodec.decode(prefs.getString(KEY_LIST, null)) ?: ShelfLifeCatalog.list
 
     @Synchronized
     fun saveItem(item: ShelfItem) = save(read().withItem(item))

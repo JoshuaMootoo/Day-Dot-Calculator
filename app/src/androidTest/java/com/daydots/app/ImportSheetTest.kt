@@ -116,7 +116,7 @@ class ImportSheetTest {
         assertEquals(SampleShelfList.list, lists.read())
     }
 
-    @Test fun startsEmptyAndOffersImport() {
+    @Test fun anEmptyListOffersImport() {
         assumeTrue(PdfSheetReader.supported)
         lists.import(ShelfList.EMPTY)
         compose.onNodeWithTag("shelfButton").performClick()

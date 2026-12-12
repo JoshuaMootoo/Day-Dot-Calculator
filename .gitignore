@@ -17,6 +17,6 @@ keystore.properties
 # Built APKs copied for install
 /release-apk/
 
-# Work documents: NEVER commit shelf-life sheets or anything read from them
+# Work documents: NEVER commit the actual shelf-life sheets
 *.pdf
 /sheets/

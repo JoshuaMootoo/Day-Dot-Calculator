@@ -227,7 +227,8 @@ object SheetParser {
 
     private val keepCapitals = setOf("UHT", "RTD", "LTO", "BAU", "GF", "PB", "SF", "VE", "BLT", "UK", "PSL", "BBQ")
     private val properNames = setOf(
-        "christmas", "easter", "valentine", "santa", "victoria", "greek", "mexican", "belgian", "italian", "french", "york",
+        "teavana", "frappuccino", "starbucks", "refresha", "bridor", "christmas", "easter", "valentine",
+        "victoria", "greek", "mexican", "marmite", "pepsi", "poppi", "santa", "biscoff", "lotus", "york",
     )
 
     /** "LEMON CAKE" becomes "Lemon cake"; names that already use small letters are left alone. */

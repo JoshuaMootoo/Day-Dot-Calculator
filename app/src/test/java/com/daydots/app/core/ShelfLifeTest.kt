@@ -53,10 +53,13 @@ class ShelfLifeTest {
         assertEquals("Use by date on pack", ShelfLifeRules.describe(ShelfLife.SeePack("use by")))
     }
 
-    @Test fun theAppStartsWithNoItems() {
-        assertTrue(ShelfList.EMPTY.isEmpty)
-        assertEquals(listOf("First"), ShelfList.EMPTY.withItem(
-            ShelfItem("A", "First", ShelfLife.Days(1), ShelfLife.Days(1)),
-        ).items.map { it.name })
+    @Test fun builtInListIsComplete() {
+        val items = ShelfLifeCatalog.list.items
+        assertEquals("Holiday FY27", ShelfLifeCatalog.list.title)
+        assertEquals(77, items.size) // 42 ambient + 35 chilled
+        assertEquals(42, items.count { it.section.startsWith("Ambient") })
+        assertEquals(77, items.map { it.id }.toSet().size)
+        assertTrue(items.none { it.life is ShelfLife.Other || it.delivered is ShelfLife.Other || it.name.isBlank() })
+        assertEquals(ShelfLifeCatalog.list, ShelfListCodec.decode(ShelfListCodec.encode(ShelfLifeCatalog.list)))
     }
 }

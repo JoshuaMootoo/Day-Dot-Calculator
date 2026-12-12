@@ -26,7 +26,7 @@ data class ShelfList(val title: String, val items: List<ShelfItem>) {
     }
 
     companion object {
-        /** What the app starts with, until a sheet is imported or items are added. */
+        /** A list with nothing in it. */
         val EMPTY = ShelfList("", emptyList())
     }
 }
@@ -58,7 +58,7 @@ object ShelfListCodec {
             .joinToString("\t", transform = ::escape)
     }).joinToString("\n")
 
-    /** Null when the text is missing or damaged, so the list starts empty instead. */
+    /** Null when the text is missing or damaged, so the built-in list is used instead. */
     fun decode(text: String?): ShelfList? {
         val lines = text?.split("\n") ?: return null
         val items = lines.drop(1).map { line ->
