@@ -2,6 +2,8 @@ package com.daydots.app
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -85,5 +87,39 @@ class ShelfLifeScreenTest {
 
         compose.onNodeWithTag("shelfBack").performClick()
         compose.onNodeWithTag("editButton").assertIsDisplayed()
+    }
+
+    @Test fun selectSeveralAndDeleteThemAtOnce() {
+        val lists = ShelfListStore.get(context)
+        val cakes = SampleShelfList.list.items.filter { it.section == "Ambient · Cakes" }
+        compose.onNodeWithTag("shelfButton").performClick()
+        compose.onNodeWithTag("chooseButton").performClick()
+        compose.onNodeWithTag("selectToDelete").performClick()
+        compose.onNodeWithTag("deleteSelected").assertIsNotEnabled()
+
+        // Tick a whole section by its heading, plus one more item; untick one again.
+        compose.onNodeWithTag("selectSection_Ambient · Cakes").performClick()
+        compose.onNodeWithTag("shelfList").performScrollToNode(hasTestTag("selectCheck_${milk.id}"))
+        compose.onNodeWithTag("selectCheck_${milk.id}").performClick()
+        compose.onNodeWithTag("shelfList").performScrollToNode(hasTestTag("shelfRow_${cakes[0].id}"))
+        compose.onNodeWithTag("shelfRow_${cakes[0].id}").performClick()
+        compose.onNodeWithTag("deleteSelected").assertIsEnabled().performClick()
+
+        // Cancelling the question deletes nothing.
+        compose.onNodeWithTag("confirmDeleteSelected").assertIsDisplayed()
+        compose.onNodeWithTag("cancelDeleteSelected").performClick()
+        compose.onNodeWithTag("confirmDeleteSelected").assertDoesNotExist()
+        assertEquals(SampleShelfList.list.items.size, lists.read().items.size)
+        compose.onNodeWithTag("deleteSelected").performClick()
+        compose.onNodeWithTag("confirmDeleteSelected").performClick()
+        compose.waitForIdle()
+
+        val left = lists.read().items.map { it.id }
+        assertEquals(SampleShelfList.list.items.size - 3, left.size)
+        assertTrue(cakes[0].id in left)
+        assertTrue(cakes.drop(1).none { it.id in left } && milk.id !in left)
+        // Back to the normal Edit screen afterwards.
+        compose.onNodeWithTag("selectToDelete").assertIsDisplayed()
+        compose.onNodeWithTag("cancelSelect").assertDoesNotExist()
     }
 }

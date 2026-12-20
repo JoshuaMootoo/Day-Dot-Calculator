@@ -32,6 +32,10 @@ class ShelfListStore private constructor(private val context: Context) {
     @Synchronized
     fun delete(id: String) = save(read().without(id))
 
+    /** Deletes several items in one go, saved once. */
+    @Synchronized
+    fun deleteAll(ids: Collection<String>) = save(read().withoutAll(ids))
+
     /** Replaces the whole list. Items that were hidden stay hidden if they are on the new sheet. */
     @Synchronized
     fun import(new: ShelfList) {

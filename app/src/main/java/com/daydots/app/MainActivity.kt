@@ -97,7 +97,10 @@ class MainActivity : ComponentActivity() {
                                 dayColours = dayColours,
                                 previousTitle = previousTitle,
                                 onSaveItem = shelfList::saveItem,
-                                onDeleteItem = shelfList::delete,
+                                // Forget a deleted item's hidden tick, so a new item that
+                                // gets the same id later doesn't start out hidden.
+                                onDeleteItem = { shelfList.delete(it); shelfStore.setShown(it, true) },
+                                onDeleteItems = { shelfList.deleteAll(it); shelfStore.setAllShown(it, true) },
                                 onImport = { pickPdf.launch(arrayOf("application/pdf")) },
                                 onUndoImport = shelfList::undoImport,
                                 onSetShown = shelfStore::setShown,

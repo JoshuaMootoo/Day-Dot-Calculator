@@ -1,5 +1,6 @@
 package com.daydots.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -58,6 +60,7 @@ import java.time.ZonedDateTime
 /**
  * The work shelf-life list: every item with its use-by date worked out from now.
  * "Edit" picks which items are shown, changes items, and imports a new sheet.
+ * From there, "Select to delete" lets several items be ticked and deleted at once.
  */
 @Composable
 fun ShelfLifeScreen(
@@ -68,6 +71,7 @@ fun ShelfLifeScreen(
     previousTitle: String?,
     onSaveItem: (ShelfItem) -> Unit,
     onDeleteItem: (String) -> Unit,
+    onDeleteItems: (Collection<String>) -> Unit,
     onImport: () -> Unit,
     onUndoImport: () -> Unit,
     onSetShown: (id: String, shown: Boolean) -> Unit,
@@ -81,8 +85,19 @@ fun ShelfLifeScreen(
     var choosing by rememberSaveable { mutableStateOf(false) }
     // The item being edited: its id, or "" for a new one.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    // Picking items to delete (only from inside Edit), and which ones are ticked.
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selectedIds by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var confirmDeleteSelected by rememberSaveable { mutableStateOf(false) }
     val all = list.items
     val visible = if (choosing) all else all.filter { it.id !in hidden }
+    // Ticks for items that have since gone don't count.
+    val selected = selectedIds.toSet().intersect(all.map { it.id }.toSet())
+    fun toggle(ids: Collection<String>, on: Boolean) {
+        selectedIds = if (on) (selected + ids).toList() else (selected - ids.toSet()).toList()
+    }
+    fun stopSelecting() { selecting = false; selectedIds = emptyList(); confirmDeleteSelected = false }
+    if (selecting) BackHandler { stopSelecting() }
 
     Box(
         Modifier.fillMaxSize().background(p.screen).windowInsetsPadding(WindowInsets.safeDrawing),
@@ -101,7 +116,13 @@ fun ShelfLifeScreen(
                     }
                 }
                 // Nothing to edit until there are items; the empty screen has its own buttons.
-                if (choosing || all.isNotEmpty()) Button(
+                if (selecting) Button(
+                    onClick = { stopSelecting() },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = TextDark),
+                    modifier = Modifier.testTag("cancelSelect"),
+                ) { Text("Cancel", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                else if (choosing || all.isNotEmpty()) Button(
                     onClick = { choosing = !choosing },
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
@@ -113,12 +134,20 @@ fun ShelfLifeScreen(
 
             if (all.isEmpty()) {
                 EmptyList(previousTitle, onImport = onImport, onAdd = { editing = "" }, onUndoImport = onUndoImport)
+            } else if (selecting) {
+                SelectTools(
+                    selectedCount = selected.size, total = all.size,
+                    onSelectAll = { toggle(all.map { it.id }, true) },
+                    onClear = { selectedIds = emptyList() },
+                    onDelete = { confirmDeleteSelected = true },
+                )
             } else if (choosing) {
                 EditTools(
                     shownCount = all.count { it.id !in hidden }, total = all.size, previousTitle = previousTitle,
                     onImport = onImport, onAdd = { editing = "" }, onUndoImport = onUndoImport,
                     onShowAll = { onSetAllShown(all.map { it.id }, true) },
                     onHideAll = { onSetAllShown(all.map { it.id }, false) },
+                    onSelectToDelete = { selectedIds = emptyList(); selecting = true },
                 )
             } else {
                 // Current date and time, the moment every use-by below is worked out from.
@@ -170,11 +199,41 @@ fun ShelfLifeScreen(
             LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag("shelfList")) {
                 visible.groupBy { it.section }.forEach { (section, sectionItems) ->
                     item(key = "header_$section") {
-                        SectionHeader(section)
+                        if (selecting) {
+                            // Tap a heading to tick (or untick) everything under it.
+                            val ids = sectionItems.map { it.id }
+                            val allTicked = selected.containsAll(ids)
+                            Row(
+                                Modifier.fillMaxWidth().clickable { toggle(ids, !allTicked) }.testTag("selectSection_$section"),
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                Box(Modifier.weight(1f)) { SectionHeader(section) }
+                                Text(
+                                    if (allTicked) "Untick all" else "Tick all", color = Gold, fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 8.dp, bottom = 6.dp),
+                                )
+                            }
+                        } else {
+                            SectionHeader(section)
+                        }
                     }
                     items(sectionItems, key = { it.id }) { item ->
                         val shown = item.id !in hidden
-                        if (choosing) {
+                        if (selecting) {
+                            val ticked = item.id in selected
+                            ItemSummary(
+                                item = item,
+                                modifier = Modifier.clickable { toggle(listOf(item.id), !ticked) }
+                                    .testTag("shelfRow_${item.id}"),
+                                start = {
+                                    Checkbox(
+                                        checked = ticked, onCheckedChange = { toggle(listOf(item.id), it) },
+                                        colors = CheckboxDefaults.colors(checkedColor = DangerRed, uncheckedColor = p.muted),
+                                        modifier = Modifier.testTag("selectCheck_${item.id}"),
+                                    )
+                                },
+                            )
+                        } else if (choosing) {
                             ItemSummary(
                                 item = item,
                                 modifier = Modifier.clickable { editing = item.id }.testTag("shelfRow_${item.id}"),
@@ -195,6 +254,38 @@ fun ShelfLifeScreen(
                 item { Spacer(Modifier.height(24.dp)) }
             }
         }
+    }
+
+    if (confirmDeleteSelected && selected.isNotEmpty()) {
+        val count = selected.size
+        AlertDialog(
+            onDismissRequest = { confirmDeleteSelected = false },
+            containerColor = p.dialog,
+            titleContentColor = p.dialogText,
+            textContentColor = p.dialogText,
+            shape = CardShape,
+            title = { Text("Delete ${itemsWord(count)}?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    if (count == all.size) "This empties your whole shelf life list. It can't be undone."
+                    else "This takes ${itemsWord(count)} out of your shelf life list. It can't be undone.",
+                    fontSize = 16.sp,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { onDeleteItems(selected); stopSelecting() },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed, contentColor = Color.White),
+                    modifier = Modifier.testTag("confirmDeleteSelected"),
+                ) { Text("Delete", fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteSelected = false }, modifier = Modifier.testTag("cancelDeleteSelected")) {
+                    Text("Cancel", color = p.textButton, fontWeight = FontWeight.SemiBold)
+                }
+            },
+        )
     }
 
     editing?.let { id ->
@@ -247,6 +338,7 @@ private fun EditTools(
     onUndoImport: () -> Unit,
     onShowAll: () -> Unit,
     onHideAll: () -> Unit,
+    onSelectToDelete: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
@@ -269,6 +361,46 @@ private fun EditTools(
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedButton(onClick = onShowAll, modifier = Modifier.weight(1f).testTag("showAll")) { Text("Show all", color = MintGreen) }
         OutlinedButton(onClick = onHideAll, modifier = Modifier.weight(1f).testTag("hideAll")) { Text("Hide all", color = MintGreen) }
+    }
+    OutlinedButton(onClick = onSelectToDelete, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("selectToDelete")) {
+        Text("Select items to delete", color = SoftRed, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Readable on the dark screen in both themes. */
+private val SoftRed = Color(0xFFFFB4AB)
+
+private fun itemsWord(count: Int) = if (count == 1) "1 item" else "$count items"
+
+/** The tools at the top while picking items to delete. */
+@Composable
+private fun SelectTools(
+    selectedCount: Int,
+    total: Int,
+    onSelectAll: () -> Unit,
+    onClear: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Text(
+        "Tap the items you want to delete, or tap a heading to tick everything under it. $selectedCount of $total ticked.",
+        color = Cream.copy(alpha = 0.85f), fontSize = 14.sp,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp).testTag("selectCount"),
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = onSelectAll, modifier = Modifier.weight(1f).testTag("selectAll")) { Text("Tick all", color = MintGreen) }
+        OutlinedButton(onClick = onClear, enabled = selectedCount > 0, modifier = Modifier.weight(1f).testTag("selectNone")) {
+            Text("Untick all", color = if (selectedCount > 0) MintGreen else MintGreen.copy(alpha = 0.4f))
+        }
+    }
+    Button(
+        onClick = onDelete, enabled = selectedCount > 0, shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = DangerRed, contentColor = Color.White,
+            disabledContainerColor = DangerRed.copy(alpha = 0.35f), disabledContentColor = Color.White.copy(alpha = 0.7f),
+        ),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("deleteSelected"),
+    ) {
+        Text(if (selectedCount == 0) "Delete" else "Delete ${itemsWord(selectedCount)}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

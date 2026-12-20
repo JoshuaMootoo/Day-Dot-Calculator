@@ -18,6 +18,12 @@ data class ShelfList(val title: String, val items: List<ShelfItem>) {
 
     fun without(id: String): ShelfList = copy(items = items.filter { it.id != id })
 
+    /** Takes out every item whose id is in [ids]; ids not in the list are ignored. */
+    fun withoutAll(ids: Collection<String>): ShelfList {
+        val gone = ids.toSet()
+        return copy(items = items.filter { it.id !in gone })
+    }
+
     /** An id for a new item that nothing else in the list uses. */
     fun freeId(section: String, name: String): String {
         val base = ShelfItem.idFor(section, name)

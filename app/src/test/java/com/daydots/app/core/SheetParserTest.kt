@@ -119,6 +119,16 @@ class ShelfListTest {
         assertEquals(listOf("Two", "Three", "One"), list.withItem(one.copy(section = "B")).items.map { it.name })
     }
 
+    @Test fun deletesSeveralAtOnceAndKeepsTheRestInOrder() {
+        val (one, _, three) = list.items
+        assertEquals(listOf("Two"), list.withoutAll(listOf(one.id, three.id)).items.map { it.name })
+        assertEquals("Test", list.withoutAll(listOf(one.id)).title)
+        // Unknown ids and an empty selection change nothing.
+        assertEquals(list, list.withoutAll(listOf("not-there")))
+        assertEquals(list, list.withoutAll(emptyList()))
+        assertTrue(list.withoutAll(list.items.map { it.id }).isEmpty)
+    }
+
     @Test fun newItemsNeverShareAnId() {
         val id = list.freeId("A", "One")
         assertTrue(list.items.none { it.id == id })
