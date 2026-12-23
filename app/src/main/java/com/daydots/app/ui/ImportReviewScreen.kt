@@ -186,6 +186,7 @@ fun ItemSummary(
     modifier: Modifier = Modifier,
     badge: String? = null,
     start: @Composable () -> Unit = { Spacer(Modifier.size(14.dp)) },
+    showEdit: Boolean = true,
 ) {
     val p = LocalPalette.current
     Row(
@@ -198,6 +199,6 @@ fun ItemSummary(
             Text(lifeSummary(item), color = p.muted, fontSize = 13.sp, lineHeight = 17.sp)
             badge?.let { Text(it, color = p.dateText, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 17.sp) }
         }
-        Icon(Icons.Outlined.Edit, contentDescription = "Edit ${item.name}", tint = p.muted, modifier = Modifier.padding(14.dp).size(22.dp))
+        if (showEdit) Icon(Icons.Outlined.Edit, contentDescription = "Edit ${item.name}", tint = p.muted, modifier = Modifier.padding(14.dp).size(22.dp))
     }
 }

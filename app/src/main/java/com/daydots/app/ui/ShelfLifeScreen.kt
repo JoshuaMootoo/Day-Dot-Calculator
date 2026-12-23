@@ -225,6 +225,8 @@ fun ShelfLifeScreen(
                                 item = item,
                                 modifier = Modifier.clickable { toggle(listOf(item.id), !ticked) }
                                     .testTag("shelfRow_${item.id}"),
+                                // Tapping only ticks here, so don't show the edit pencil.
+                                showEdit = false,
                                 start = {
                                     Checkbox(
                                         checked = ticked, onCheckedChange = { toggle(listOf(item.id), it) },
